@@ -1,0 +1,190 @@
+package de.haushaltsplaner.app.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import de.haushaltsplaner.app.data.BudgetRepository
+import de.haushaltsplaner.app.data.db.CategoryEntity
+import de.haushaltsplaner.app.data.db.RecurringRuleEntity
+import de.haushaltsplaner.app.data.db.RecurringRuleWithCategory
+import de.haushaltsplaner.app.data.db.TransactionEntity
+import de.haushaltsplaner.app.data.db.TransactionWithCategory
+import de.haushaltsplaner.app.data.model.TransactionType
+import de.haushaltsplaner.app.domain.BudgetCalculator
+import de.haushaltsplaner.app.domain.CategoryBreakdown
+import de.haushaltsplaner.app.domain.MonthlySummary
+import de.haushaltsplaner.app.domain.MonthlyTrendPoint
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.YearMonth
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MainViewModel(val repository: BudgetRepository) : ViewModel() {
+
+    private val _selectedMonth = MutableStateFlow(YearMonth.now())
+    val selectedMonth: StateFlow<YearMonth> = _selectedMonth.asStateFlow()
+
+    val categories: StateFlow<List<CategoryEntity>> = repository.observeAllCategories()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val recurringRules: StateFlow<List<RecurringRuleWithCategory>> =
+        repository.observeAllRecurringRules()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val overallBudgetCents: StateFlow<Long?> = repository.observeSettings()
+        .map { it?.monthlyOverallBudgetCents }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val monthTransactions: StateFlow<List<TransactionWithCategory>> = _selectedMonth
+        .flatMapLatest { month ->
+            repository.observeMonthTransactions(month)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val monthlySummary: StateFlow<MonthlySummary> = combine(
+        monthTransactions,
+        overallBudgetCents
+    ) { txs, budget ->
+        BudgetCalculator.computeMonthlySummary(txs, budget)
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        BudgetCalculator.computeMonthlySummary(emptyList(), null)
+    )
+
+    val trendPoints: StateFlow<List<MonthlyTrendPoint>> = _selectedMonth
+        .flatMapLatest { selected ->
+            val months = (5 downTo 0).map { selected.minusMonths(it.toLong()) }
+            repository.observeMonthsTransactions(months).map { txs ->
+                BudgetCalculator.computeMonthlyTrend(months, txs)
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val yearExpenseBreakdown: StateFlow<List<CategoryBreakdown>> = _selectedMonth
+        .flatMapLatest { selected ->
+            repository.observeYearTransactions(selected.year).map { txs ->
+                BudgetCalculator.computeCategoryBreakdown(
+                    transactions = txs,
+                    type = TransactionType.EXPENSE,
+                    includeBudget = false
+                )
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val yearIncomeBreakdown: StateFlow<List<CategoryBreakdown>> = _selectedMonth
+        .flatMapLatest { selected ->
+            repository.observeYearTransactions(selected.year).map { txs ->
+                BudgetCalculator.computeCategoryBreakdown(
+                    transactions = txs,
+                    type = TransactionType.INCOME,
+                    includeBudget = false
+                )
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    init {
+        viewModelScope.launch {
+            repository.seedDefaultCategoriesIfNeeded()
+            repository.ensureRecurringForMonth(_selectedMonth.value)
+        }
+    }
+
+    fun selectMonth(month: YearMonth) {
+        _selectedMonth.value = month
+        viewModelScope.launch {
+            repository.ensureRecurringForMonth(month)
+        }
+    }
+
+    fun previousMonth() = selectMonth(_selectedMonth.value.minusMonths(1))
+
+    fun nextMonth() = selectMonth(_selectedMonth.value.plusMonths(1))
+
+    fun jumpToCurrentMonth() = selectMonth(YearMonth.now())
+
+    fun saveTransaction(transaction: TransactionEntity) {
+        viewModelScope.launch {
+            repository.saveTransaction(transaction)
+        }
+    }
+
+    fun deleteTransaction(
+        transaction: TransactionEntity,
+        onDeleted: (TransactionEntity) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            repository.removeTransaction(transaction)
+            onDeleted(transaction)
+        }
+    }
+
+    fun restoreTransaction(transaction: TransactionEntity) {
+        viewModelScope.launch {
+            repository.restoreTransaction(transaction)
+        }
+    }
+
+    fun saveRecurringRule(rule: RecurringRuleEntity) {
+        viewModelScope.launch {
+            repository.saveRecurringRule(rule)
+            repository.ensureRecurringForMonth(_selectedMonth.value)
+        }
+    }
+
+    fun toggleRecurringRule(id: Long, active: Boolean) {
+        viewModelScope.launch {
+            repository.setRecurringRuleActive(id, active)
+            if (active) {
+                repository.ensureRecurringForMonth(_selectedMonth.value)
+            }
+        }
+    }
+
+    fun deleteRecurringRule(id: Long) {
+        viewModelScope.launch {
+            repository.deleteRecurringRule(id)
+        }
+    }
+
+    fun saveCategory(category: CategoryEntity) {
+        viewModelScope.launch {
+            repository.saveCategory(category)
+        }
+    }
+
+    fun setCategoryArchived(id: Long, archived: Boolean) {
+        viewModelScope.launch {
+            repository.setCategoryArchived(id, archived)
+        }
+    }
+
+    fun setOverallMonthlyBudget(budgetCents: Long?) {
+        viewModelScope.launch {
+            repository.setOverallMonthlyBudget(budgetCents)
+        }
+    }
+
+    fun refreshCurrentMonthRecurring() {
+        viewModelScope.launch {
+            repository.ensureRecurringForMonth(_selectedMonth.value)
+        }
+    }
+
+    class Factory(private val repository: BudgetRepository) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            return MainViewModel(repository) as T
+        }
+    }
+}

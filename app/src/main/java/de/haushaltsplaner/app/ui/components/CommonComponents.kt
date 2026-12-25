@@ -1,0 +1,215 @@
+package de.haushaltsplaner.app.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import de.haushaltsplaner.app.data.db.CategoryEntity
+import de.haushaltsplaner.app.data.db.TransactionWithCategory
+import de.haushaltsplaner.app.data.model.TransactionType
+import de.haushaltsplaner.app.domain.DateFormatter
+import de.haushaltsplaner.app.domain.MoneyFormatter
+import de.haushaltsplaner.app.ui.theme.ExpenseCoral
+import de.haushaltsplaner.app.ui.theme.IncomeGreen
+import java.time.YearMonth
+
+@Composable
+fun MonthSelector(
+    selectedMonth: YearMonth,
+    onPreviousMonth: () -> Unit,
+    onNextMonth: () -> Unit,
+    onJumpToCurrentMonth: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isCurrentMonth = selectedMonth == YearMonth.now()
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            IconButton(onClick = onPreviousMonth) {
+                Icon(
+                    imageVector = Icons.Rounded.ChevronLeft,
+                    contentDescription = "Vorheriger Monat"
+                )
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = DateFormatter.formatMonthLabel(selectedMonth),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (!isCurrentMonth) {
+                    TextButton(
+                        onClick = onJumpToCurrentMonth,
+                        modifier = Modifier.padding(top = 0.dp)
+                    ) {
+                        Text(
+                            text = "Zum aktuellen Monat",
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                }
+            }
+            IconButton(onClick = onNextMonth) {
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = "Nächster Monat"
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun CategoryIconBadge(
+    category: CategoryEntity,
+    modifier: Modifier = Modifier,
+    sizeDp: Int = 42
+) {
+    val tint = CategoryIcons.colorFromArgb(category.colorArgb)
+    Box(
+        modifier = modifier
+            .size(sizeDp.dp)
+            .clip(CircleShape)
+            .background(tint.copy(alpha = 0.14f)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = CategoryIcons.iconFor(category.iconKey),
+            contentDescription = category.name,
+            tint = tint,
+            modifier = Modifier.size((sizeDp * 0.52f).dp)
+        )
+    }
+}
+
+@Composable
+fun TransactionRow(
+    item: TransactionWithCategory,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    showDate: Boolean = false,
+    onDelete: (() -> Unit)? = null
+) {
+    val tx = item.transaction
+    val cat = item.category
+    val isIncome = tx.type == TransactionType.INCOME
+    val amountColor = if (isIncome) IncomeGreen else ExpenseCoral
+    val displayTitle = tx.title.ifBlank { cat.name }
+    val amountText = if (isIncome) {
+        MoneyFormatter.formatCents(tx.amountCents, showPlusSign = true)
+    } else {
+        "-${MoneyFormatter.formatCents(tx.amountCents)}"
+    }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CategoryIconBadge(category = cat)
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = displayTitle,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                if (tx.recurringRuleId != null) {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = RoundedCornerShape(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Repeat,
+                                contentDescription = "Wiederkehrend",
+                                modifier = Modifier.size(11.dp),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Text(
+                                text = "Fix",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
+                }
+            }
+            val metaParts = buildList {
+                add(cat.name)
+                if (showDate) add(DateFormatter.formatDate(tx.dateEpochDay))
+                if (tx.note.isNotBlank()) add(tx.note)
+            }
+            Text(
+                text = metaParts.joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = amountText,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = amountColor
+        )
+        if (onDelete != null) {
+            IconButton(
+                onClick = onDelete,
+                modifier = Modifier.size(34.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.DeleteOutline,
+                    contentDescription = "Löschen",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+        }
+    }
+}
