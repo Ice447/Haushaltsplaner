@@ -42,8 +42,7 @@ import de.haushaltsplaner.app.domain.DateFormatter
 import de.haushaltsplaner.app.domain.MoneyFormatter
 import de.haushaltsplaner.app.ui.components.MonthSelector
 import de.haushaltsplaner.app.ui.components.TransactionRow
-import de.haushaltsplaner.app.ui.theme.ExpenseCoral
-import de.haushaltsplaner.app.ui.theme.IncomeGreen
+import de.haushaltsplaner.app.ui.theme.LocalAppSemanticColors
 import java.time.YearMonth
 
 @Composable
@@ -214,7 +213,7 @@ fun TransactionsScreen(
                                 text = MoneyFormatter.formatSignedCents(dayNet),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (dayNet >= 0) IncomeGreen else ExpenseCoral
+                                color = if (dayNet >= 0) LocalAppSemanticColors.current.income else LocalAppSemanticColors.current.expense
                             )
                         }
                         Card(

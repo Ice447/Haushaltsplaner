@@ -39,8 +39,7 @@ import de.haushaltsplaner.app.data.model.TransactionType
 import de.haushaltsplaner.app.domain.MoneyFormatter
 import de.haushaltsplaner.app.domain.RecurringSchedule
 import de.haushaltsplaner.app.ui.components.CategoryIconBadge
-import de.haushaltsplaner.app.ui.theme.ExpenseCoral
-import de.haushaltsplaner.app.ui.theme.IncomeGreen
+import de.haushaltsplaner.app.ui.theme.LocalAppSemanticColors
 
 @Composable
 fun RecurringScreen(
@@ -105,7 +104,7 @@ fun RecurringScreen(
                                 text = MoneyFormatter.formatCents(monthlyIncome),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = IncomeGreen
+                                color = LocalAppSemanticColors.current.income
                             )
                         }
                         Column(horizontalAlignment = Alignment.End) {
@@ -118,7 +117,7 @@ fun RecurringScreen(
                                 text = MoneyFormatter.formatCents(monthlyExpenses),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = ExpenseCoral
+                                color = LocalAppSemanticColors.current.expense
                             )
                         }
                     }
@@ -207,7 +206,7 @@ fun RecurringScreen(
                                 Text(
                                     text = MoneyFormatter.formatCents(rule.amountCents),
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = if (rule.type == TransactionType.INCOME) IncomeGreen else ExpenseCoral
+                                    color = if (rule.type == TransactionType.INCOME) LocalAppSemanticColors.current.income else LocalAppSemanticColors.current.expense
                                 )
                             }
                             Spacer(modifier = Modifier.width(8.dp))

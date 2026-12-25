@@ -9,10 +9,38 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+
+@Immutable
+data class AppSemanticColors(
+    val income: Color,
+    val expense: Color,
+    val budgetAmber: Color,
+    val budgetRed: Color
+)
+
+private val LightSemanticColors = AppSemanticColors(
+    income = IncomeGreen,
+    expense = ExpenseCoral,
+    budgetAmber = BudgetAmber,
+    budgetRed = BudgetRed
+)
+
+private val DarkSemanticColors = AppSemanticColors(
+    income = IncomeGreenDark,
+    expense = ExpenseCoralDark,
+    budgetAmber = BudgetAmberDark,
+    budgetRed = BudgetRedDark
+)
+
+val LocalAppSemanticColors = staticCompositionLocalOf { LightSemanticColors }
 
 private val LightColors = lightColorScheme(
     primary = EmeraldPrimaryLight,
@@ -84,9 +112,13 @@ fun HaushaltsplanerTheme(
         else -> LightColors
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = AppTypography,
-        content = content
-    )
+    val semanticColors = if (darkTheme) DarkSemanticColors else LightSemanticColors
+
+    CompositionLocalProvider(LocalAppSemanticColors provides semanticColors) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = AppTypography,
+            content = content
+        )
+    }
 }

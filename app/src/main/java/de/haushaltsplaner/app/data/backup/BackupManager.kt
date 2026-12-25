@@ -1,12 +1,16 @@
 package de.haushaltsplaner.app.data.backup
 
 import de.haushaltsplaner.app.data.BudgetRepository
+import de.haushaltsplaner.app.data.DashboardConfig
+import de.haushaltsplaner.app.data.UserPreferences
+import de.haushaltsplaner.app.data.UserPreferencesStore
 import de.haushaltsplaner.app.data.db.AppSettingsEntity
 import de.haushaltsplaner.app.data.db.CategoryEntity
 import de.haushaltsplaner.app.data.db.RecurringRuleEntity
 import de.haushaltsplaner.app.data.db.TransactionEntity
 import de.haushaltsplaner.app.data.db.TransactionWithCategory
 import de.haushaltsplaner.app.data.model.RecurrenceFrequency
+import de.haushaltsplaner.app.data.model.ThemeMode
 import de.haushaltsplaner.app.data.model.TransactionType
 import de.haushaltsplaner.app.domain.DateFormatter
 import de.haushaltsplaner.app.domain.MoneyFormatter
@@ -70,7 +74,9 @@ data class TransactionBackup(
 
 @Serializable
 data class SettingsBackup(
-    val monthlyOverallBudgetCents: Long? = null
+    val monthlyOverallBudgetCents: Long? = null,
+    val themeMode: String = ThemeMode.SYSTEM.name,
+    val dashboardConfigEncoded: String? = null
 )
 
 object BackupSerializer {
@@ -125,7 +131,10 @@ object BackupSerializer {
     }
 }
 
-class BackupManager(private val repository: BudgetRepository) {
+class BackupManager(
+    private val repository: BudgetRepository,
+    private val preferencesStore: UserPreferencesStore? = null
+) {
     suspend fun exportJson(): String {
         val categories = repository.getAllCategories().map {
             CategoryBackup(
@@ -169,8 +178,11 @@ class BackupManager(private val repository: BudgetRepository) {
                 isSkipped = it.isSkipped
             )
         }
+        val prefs = preferencesStore?.preferences?.value
         val settings = SettingsBackup(
-            monthlyOverallBudgetCents = repository.getSettings()?.monthlyOverallBudgetCents
+            monthlyOverallBudgetCents = repository.getSettings()?.monthlyOverallBudgetCents,
+            themeMode = prefs?.themeMode?.name ?: ThemeMode.SYSTEM.name,
+            dashboardConfigEncoded = prefs?.dashboardConfig?.encode()
         )
 
         return BackupSerializer.encode(
@@ -240,6 +252,13 @@ class BackupManager(private val repository: BudgetRepository) {
             transactions = transactions,
             settings = settings
         )
+
+        preferencesStore?.let { store ->
+            val mode = ThemeMode.entries.firstOrNull { it.name == payload.settings.themeMode }
+                ?: ThemeMode.SYSTEM
+            val config = DashboardConfig.decode(payload.settings.dashboardConfigEncoded)
+            store.replaceAll(UserPreferences(themeMode = mode, dashboardConfig = config))
+        }
     }
 
     suspend fun exportMonthCsv(yearMonth: YearMonth): String {

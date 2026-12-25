@@ -36,8 +36,7 @@ import de.haushaltsplaner.app.data.db.TransactionWithCategory
 import de.haushaltsplaner.app.data.model.TransactionType
 import de.haushaltsplaner.app.domain.DateFormatter
 import de.haushaltsplaner.app.domain.MoneyFormatter
-import de.haushaltsplaner.app.ui.theme.ExpenseCoral
-import de.haushaltsplaner.app.ui.theme.IncomeGreen
+import de.haushaltsplaner.app.ui.theme.LocalAppSemanticColors
 import java.time.YearMonth
 
 @Composable
@@ -125,7 +124,8 @@ fun TransactionRow(
     val tx = item.transaction
     val cat = item.category
     val isIncome = tx.type == TransactionType.INCOME
-    val amountColor = if (isIncome) IncomeGreen else ExpenseCoral
+    val semantic = LocalAppSemanticColors.current
+    val amountColor = if (isIncome) semantic.income else semantic.expense
     val displayTitle = tx.title.ifBlank { cat.name }
     val amountText = if (isIncome) {
         MoneyFormatter.formatCents(tx.amountCents, showPlusSign = true)

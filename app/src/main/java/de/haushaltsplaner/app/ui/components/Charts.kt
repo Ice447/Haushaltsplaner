@@ -35,17 +35,16 @@ import de.haushaltsplaner.app.domain.CategoryBreakdown
 import de.haushaltsplaner.app.domain.DateFormatter
 import de.haushaltsplaner.app.domain.MoneyFormatter
 import de.haushaltsplaner.app.domain.MonthlyTrendPoint
-import de.haushaltsplaner.app.ui.theme.BudgetAmber
-import de.haushaltsplaner.app.ui.theme.BudgetRed
-import de.haushaltsplaner.app.ui.theme.ExpenseCoral
-import de.haushaltsplaner.app.ui.theme.IncomeGreen
+import de.haushaltsplaner.app.ui.theme.LocalAppSemanticColors
 import kotlin.math.max
 
+@Composable
 fun budgetStatusColor(progress: Float): Color {
+    val semantic = LocalAppSemanticColors.current
     return when {
-        progress >= 1.0f -> BudgetRed
-        progress >= 0.8f -> BudgetAmber
-        else -> IncomeGreen
+        progress >= 1.0f -> semantic.budgetRed
+        progress >= 0.8f -> semantic.budgetAmber
+        else -> semantic.income
     }
 }
 
@@ -144,6 +143,9 @@ fun MonthlyTrendBarChart(
         1L
     )
     val gridColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)
+    val semantic = LocalAppSemanticColors.current
+    val incomeColor = semantic.income
+    val expenseColor = semantic.expense
 
     Column(modifier = modifier.fillMaxWidth()) {
         Canvas(
@@ -176,7 +178,7 @@ fun MonthlyTrendBarChart(
                 // Income bar
                 if (point.incomeCents > 0L) {
                     drawRoundRect(
-                        color = IncomeGreen,
+                        color = incomeColor,
                         topLeft = Offset(centerX - barWidth - barGap / 2f, size.height - incomeHeight),
                         size = Size(barWidth, incomeHeight.coerceAtLeast(3.dp.toPx())),
                         cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
@@ -186,7 +188,7 @@ fun MonthlyTrendBarChart(
                 // Expense bar
                 if (point.expenseCents > 0L) {
                     drawRoundRect(
-                        color = ExpenseCoral,
+                        color = expenseColor,
                         topLeft = Offset(centerX + barGap / 2f, size.height - expenseHeight),
                         size = Size(barWidth, expenseHeight.coerceAtLeast(3.dp.toPx())),
                         cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
@@ -215,9 +217,9 @@ fun MonthlyTrendBarChart(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            LegendDot(color = IncomeGreen, label = "Einnahmen")
+            LegendDot(color = incomeColor, label = "Einnahmen")
             Spacer(modifier = Modifier.width(20.dp))
-            LegendDot(color = ExpenseCoral, label = "Ausgaben")
+            LegendDot(color = expenseColor, label = "Ausgaben")
         }
     }
 }

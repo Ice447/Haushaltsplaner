@@ -36,8 +36,14 @@ val NeutralOnSurfaceDark = Color(0xFFE1E8E5)
 val NeutralOnSurfaceVariantDark = Color(0xFFA8B5B0)
 val NeutralOutlineDark = Color(0xFF3E4A46)
 
-// Semantic colors
+// Semantic colors (light)
 val IncomeGreen = Color(0xFF0F8A5F)
 val ExpenseCoral = Color(0xFFD14343)
 val BudgetAmber = Color(0xFFD97706)
 val BudgetRed = Color(0xFFDC2626)
+
+// Semantic colors (dark - tuned for crisp contrast on dark surfaces)
+val IncomeGreenDark = Color(0xFF34D399)
+val ExpenseCoralDark = Color(0xFFF87171)
+val BudgetAmberDark = Color(0xFFFBBF24)
+val BudgetRedDark = Color(0xFFF87171)

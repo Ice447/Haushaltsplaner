@@ -35,6 +35,7 @@ import androidx.navigation.compose.rememberNavController
 import de.haushaltsplaner.app.data.backup.BackupManager
 import de.haushaltsplaner.app.data.db.RecurringRuleEntity
 import de.haushaltsplaner.app.data.db.TransactionEntity
+import de.haushaltsplaner.app.ui.components.DashboardCustomizeSheet
 import de.haushaltsplaner.app.ui.components.RecurringEditorSheet
 import de.haushaltsplaner.app.ui.components.TransactionEditorSheet
 import de.haushaltsplaner.app.ui.screens.BackupExportScreen
@@ -72,7 +73,11 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val backupManager = remember(viewModel.repository) { BackupManager(viewModel.repository) }
+    val backupManager = remember(viewModel.repository, viewModel.preferencesStore) {
+        BackupManager(viewModel.repository, viewModel.preferencesStore)
+    }
+
+    val userPreferences by viewModel.userPreferences.collectAsStateWithLifecycle()
 
     val selectedMonth by viewModel.selectedMonth.collectAsStateWithLifecycle()
     val summary by viewModel.monthlySummary.collectAsStateWithLifecycle()
@@ -88,6 +93,8 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
 
     var editingRecurring by remember { mutableStateOf<RecurringRuleEntity?>(null) }
     var isRecurringSheetOpen by remember { mutableStateOf(false) }
+
+    var isDashboardCustomizeOpen by remember { mutableStateOf(false) }
 
     val deleteWithUndo: (TransactionEntity) -> Unit = { tx ->
         viewModel.deleteTransaction(tx) { deleted ->
@@ -140,6 +147,15 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
                 viewModel.deleteRecurringRule(id)
                 isRecurringSheetOpen = false
             }
+        )
+    }
+
+    if (isDashboardCustomizeOpen) {
+        DashboardCustomizeSheet(
+            config = userPreferences.dashboardConfig,
+            onUpdateConfig = viewModel::updateDashboardConfig,
+            onReset = viewModel::resetDashboardConfig,
+            onDismiss = { isDashboardCustomizeOpen = false }
         )
     }
 
@@ -210,6 +226,8 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
                     selectedMonth = selectedMonth,
                     summary = summary,
                     recentTransactions = monthTransactions,
+                    dashboardConfig = userPreferences.dashboardConfig,
+                    trendPoints = trendPoints,
                     onPreviousMonth = viewModel::previousMonth,
                     onNextMonth = viewModel::nextMonth,
                     onJumpToCurrentMonth = viewModel::jumpToCurrentMonth,
@@ -218,7 +236,8 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
                         isTransactionSheetOpen = true
                     },
                     onShowAllTransactions = { navigateTab(AppRoute.Transactions.route) },
-                    onSetBudgetClick = { navigateTab(AppRoute.More.route) }
+                    onSetBudgetClick = { navigateTab(AppRoute.More.route) },
+                    onCustomizeClick = { isDashboardCustomizeOpen = true }
                 )
             }
             composable(AppRoute.Transactions.route) {
@@ -249,6 +268,10 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
             composable(AppRoute.More.route) {
                 MoreScreen(
                     overallBudgetCents = overallBudgetCents,
+                    themeMode = userPreferences.themeMode,
+                    dashboardConfig = userPreferences.dashboardConfig,
+                    onSetThemeMode = viewModel::setThemeMode,
+                    onOpenDashboardCustomize = { isDashboardCustomizeOpen = true },
                     onSetOverallBudget = viewModel::setOverallMonthlyBudget,
                     onOpenCategories = { navController.navigate(AppRoute.Categories.route) },
                     onOpenStatistics = { navController.navigate(AppRoute.Statistics.route) },

@@ -20,6 +20,8 @@ import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -27,6 +29,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,11 +46,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.haushaltsplaner.app.BuildConfig
+import de.haushaltsplaner.app.data.DashboardConfig
+import de.haushaltsplaner.app.data.model.DashboardWidget
+import de.haushaltsplaner.app.data.model.ThemeMode
 import de.haushaltsplaner.app.domain.MoneyFormatter
 
 @Composable
 fun MoreScreen(
     overallBudgetCents: Long?,
+    themeMode: ThemeMode,
+    dashboardConfig: DashboardConfig,
+    onSetThemeMode: (ThemeMode) -> Unit,
+    onOpenDashboardCustomize: () -> Unit,
     onSetOverallBudget: (Long?) -> Unit,
     onOpenCategories: () -> Unit,
     onOpenStatistics: () -> Unit,
@@ -65,6 +77,9 @@ fun MoreScreen(
         )
     }
 
+    val visibleCount = dashboardConfig.visibleWidgets().size
+    val totalCount = DashboardWidget.entries.size
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
@@ -75,6 +90,56 @@ fun MoreScreen(
                 text = "Mehr",
                 style = MaterialTheme.typography.headlineMedium
             )
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.Palette,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Text(
+                            text = "Erscheinungsbild",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        ThemeMode.entries.forEachIndexed { index, mode ->
+                            SegmentedButton(
+                                selected = themeMode == mode,
+                                onClick = { onSetThemeMode(mode) },
+                                shape = SegmentedButtonDefaults.itemShape(
+                                    index = index,
+                                    count = ThemeMode.entries.size
+                                )
+                            ) {
+                                Text(mode.label)
+                            }
+                        }
+                    }
+                }
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                )
+                MenuRow(
+                    icon = Icons.Rounded.Tune,
+                    title = "Übersicht anpassen",
+                    subtitle = "$visibleCount von $totalCount Karten aktiv",
+                    onClick = onOpenDashboardCustomize
+                )
+            }
         }
 
         item {

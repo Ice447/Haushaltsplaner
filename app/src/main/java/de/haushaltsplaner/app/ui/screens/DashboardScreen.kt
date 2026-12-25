@@ -14,15 +14,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,17 +38,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import de.haushaltsplaner.app.data.DashboardConfig
 import de.haushaltsplaner.app.data.db.TransactionWithCategory
+import de.haushaltsplaner.app.data.model.DashboardWidget
 import de.haushaltsplaner.app.domain.MoneyFormatter
 import de.haushaltsplaner.app.domain.MonthlySummary
+import de.haushaltsplaner.app.domain.MonthlyTrendPoint
 import de.haushaltsplaner.app.ui.components.BudgetProgressBar
 import de.haushaltsplaner.app.ui.components.CategoryDonutChart
 import de.haushaltsplaner.app.ui.components.CategoryIcons
 import de.haushaltsplaner.app.ui.components.MonthSelector
+import de.haushaltsplaner.app.ui.components.MonthlyTrendBarChart
 import de.haushaltsplaner.app.ui.components.TransactionRow
 import de.haushaltsplaner.app.ui.components.budgetStatusColor
-import de.haushaltsplaner.app.ui.theme.ExpenseCoral
-import de.haushaltsplaner.app.ui.theme.IncomeGreen
+import de.haushaltsplaner.app.ui.theme.LocalAppSemanticColors
 import java.time.YearMonth
 import kotlin.math.roundToInt
 
@@ -53,42 +60,100 @@ fun DashboardScreen(
     selectedMonth: YearMonth,
     summary: MonthlySummary,
     recentTransactions: List<TransactionWithCategory>,
+    dashboardConfig: DashboardConfig,
+    trendPoints: List<MonthlyTrendPoint>,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
     onJumpToCurrentMonth: () -> Unit,
     onTransactionClick: (TransactionWithCategory) -> Unit,
     onShowAllTransactions: () -> Unit,
     onSetBudgetClick: () -> Unit,
+    onCustomizeClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val visibleWidgets = dashboardConfig.visibleWidgets()
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        item {
-            MonthSelector(
-                selectedMonth = selectedMonth,
-                onPreviousMonth = onPreviousMonth,
-                onNextMonth = onNextMonth,
-                onJumpToCurrentMonth = onJumpToCurrentMonth
-            )
+        item(key = "header") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                MonthSelector(
+                    selectedMonth = selectedMonth,
+                    onPreviousMonth = onPreviousMonth,
+                    onNextMonth = onNextMonth,
+                    onJumpToCurrentMonth = onJumpToCurrentMonth,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = onCustomizeClick) {
+                    Icon(
+                        imageVector = Icons.Rounded.Tune,
+                        contentDescription = "Übersicht anpassen",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
 
-        item {
-            HeroSummaryCard(summary = summary, onSetBudgetClick = onSetBudgetClick)
-        }
-
-        item {
-            CategoryBreakdownCard(summary = summary)
-        }
-
-        item {
-            RecentTransactionsCard(
-                transactions = recentTransactions.take(5),
-                onTransactionClick = onTransactionClick,
-                onShowAllClick = onShowAllTransactions
-            )
+        if (visibleWidgets.isEmpty()) {
+            item(key = "empty") {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = "Alle Karten sind ausgeblendet.",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Wähle aus, welche Informationen du auf deiner Übersicht sehen möchtest.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Button(onClick = onCustomizeClick) {
+                            Text("Übersicht anpassen")
+                        }
+                    }
+                }
+            }
+        } else {
+            items(visibleWidgets, key = { it.name }) { widget ->
+                when (widget) {
+                    DashboardWidget.SUMMARY -> HeroSummaryCard(
+                        summary = summary,
+                        showRecurringSplit = dashboardConfig.showRecurringSplit
+                    )
+                    DashboardWidget.BUDGET -> MonthlyBudgetCard(
+                        summary = summary,
+                        onSetBudgetClick = onSetBudgetClick
+                    )
+                    DashboardWidget.CATEGORY_CHART -> CategoryBreakdownCard(
+                        summary = summary,
+                        showDonutChart = dashboardConfig.showDonutChart
+                    )
+                    DashboardWidget.TREND_MINI -> TrendMiniCard(trendPoints = trendPoints)
+                    DashboardWidget.RECENT_TRANSACTIONS -> RecentTransactionsCard(
+                        transactions = recentTransactions.take(dashboardConfig.recentCount),
+                        onTransactionClick = onTransactionClick,
+                        onShowAllClick = onShowAllTransactions
+                    )
+                }
+            }
         }
     }
 }
@@ -96,8 +161,9 @@ fun DashboardScreen(
 @Composable
 private fun HeroSummaryCard(
     summary: MonthlySummary,
-    onSetBudgetClick: () -> Unit
+    showRecurringSplit: Boolean
 ) {
+    val semantic = LocalAppSemanticColors.current
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -115,8 +181,8 @@ private fun HeroSummaryCard(
                 text = MoneyFormatter.formatSignedCents(summary.balanceCents),
                 style = MaterialTheme.typography.headlineLarge,
                 color = when {
-                    summary.balanceCents > 0 -> IncomeGreen
-                    summary.balanceCents < 0 -> ExpenseCoral
+                    summary.balanceCents > 0 -> semantic.income
+                    summary.balanceCents < 0 -> semantic.expense
                     else -> MaterialTheme.colorScheme.onSurface
                 }
             )
@@ -129,7 +195,7 @@ private fun HeroSummaryCard(
             ) {
                 Surface(
                     modifier = Modifier.weight(1f),
-                    color = IncomeGreen.copy(alpha = 0.09f),
+                    color = semantic.income.copy(alpha = 0.12f),
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
@@ -137,7 +203,7 @@ private fun HeroSummaryCard(
                             Icon(
                                 imageVector = Icons.Rounded.ArrowDownward,
                                 contentDescription = null,
-                                tint = IncomeGreen,
+                                tint = semantic.income,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
@@ -152,7 +218,7 @@ private fun HeroSummaryCard(
                             text = MoneyFormatter.formatCents(summary.totalIncomeCents),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = IncomeGreen,
+                            color = semantic.income,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -161,7 +227,7 @@ private fun HeroSummaryCard(
 
                 Surface(
                     modifier = Modifier.weight(1f),
-                    color = ExpenseCoral.copy(alpha = 0.09f),
+                    color = semantic.expense.copy(alpha = 0.12f),
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
@@ -169,7 +235,7 @@ private fun HeroSummaryCard(
                             Icon(
                                 imageVector = Icons.Rounded.ArrowUpward,
                                 contentDescription = null,
-                                tint = ExpenseCoral,
+                                tint = semantic.expense,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
@@ -184,7 +250,7 @@ private fun HeroSummaryCard(
                             text = MoneyFormatter.formatCents(summary.totalExpenseCents),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = ExpenseCoral,
+                            color = semantic.expense,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -192,7 +258,7 @@ private fun HeroSummaryCard(
                 }
             }
 
-            if (summary.totalExpenseCents > 0L) {
+            if (showRecurringSplit && summary.totalExpenseCents > 0L) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = "Fixkosten: ${MoneyFormatter.formatCents(summary.recurringExpenseCents)} · Variabel: ${MoneyFormatter.formatCents(summary.variableExpenseCents)}",
@@ -200,11 +266,22 @@ private fun HeroSummaryCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+    }
+}
 
-            Spacer(modifier = Modifier.height(16.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
-            Spacer(modifier = Modifier.height(14.dp))
-
+@Composable
+private fun MonthlyBudgetCard(
+    summary: MonthlySummary,
+    onSetBudgetClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
             val budget = summary.overallBudgetCents
             val progress = summary.overallBudgetProgress
             if (budget != null && progress != null) {
@@ -216,19 +293,26 @@ private fun HeroSummaryCard(
                 ) {
                     Text(
                         text = "Monatsbudget",
-                        style = MaterialTheme.typography.labelLarge
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "${MoneyFormatter.formatCents(summary.totalExpenseCents)} / ${MoneyFormatter.formatCents(budget)} ($pct %)",
-                        style = MaterialTheme.typography.labelMedium,
+                        text = "$pct %",
+                        style = MaterialTheme.typography.labelLarge,
                         color = budgetStatusColor(progress),
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Bold
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "${MoneyFormatter.formatCents(summary.totalExpenseCents)} / ${MoneyFormatter.formatCents(budget)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(10.dp))
                 BudgetProgressBar(progress = progress, height = 9.dp)
                 val remaining = budget - summary.totalExpenseCents
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = if (remaining >= 0) {
                         "Noch ${MoneyFormatter.formatCents(remaining)} verfügbar"
@@ -244,11 +328,18 @@ private fun HeroSummaryCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Kein Monatsbudget festgelegt",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Monatsbudget",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Noch kein Limit festgelegt",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     TextButton(onClick = onSetBudgetClick) {
                         Text("Festlegen")
                     }
@@ -259,7 +350,10 @@ private fun HeroSummaryCard(
 }
 
 @Composable
-private fun CategoryBreakdownCard(summary: MonthlySummary) {
+private fun CategoryBreakdownCard(
+    summary: MonthlySummary,
+    showDonutChart: Boolean
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -288,16 +382,18 @@ private fun CategoryBreakdownCard(summary: MonthlySummary) {
                     )
                 }
             } else {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CategoryDonutChart(
-                        items = summary.expenseByCategory,
-                        totalExpenseCents = summary.totalExpenseCents
-                    )
+                if (showDonutChart) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CategoryDonutChart(
+                            items = summary.expenseByCategory,
+                            totalExpenseCents = summary.totalExpenseCents
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(20.dp))
                 }
-                Spacer(modifier = Modifier.height(20.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     summary.expenseByCategory.take(6).forEach { entry ->
                         Column {
@@ -345,6 +441,26 @@ private fun CategoryBreakdownCard(summary: MonthlySummary) {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TrendMiniCard(trendPoints: List<MonthlyTrendPoint>) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Text(
+                text = "6-Monats-Verlauf",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            MonthlyTrendBarChart(points = trendPoints)
         }
     }
 }

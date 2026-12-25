@@ -11,3 +11,17 @@ enum class RecurrenceFrequency(val label: String, val shortLabel: String) {
     QUARTERLY("Vierteljährlich", "vj."),
     YEARLY("Jährlich", "jährl.")
 }
+
+enum class ThemeMode(val label: String) {
+    SYSTEM("System"),
+    LIGHT("Hell"),
+    DARK("Dunkel")
+}
+
+enum class DashboardWidget(val title: String, val subtitle: String) {
+    SUMMARY("Monatssaldo", "Saldo, Einnahmen & Ausgaben"),
+    BUDGET("Monatsbudget", "Fortschritt & Restbetrag"),
+    CATEGORY_CHART("Ausgaben nach Kategorie", "Diagramm & Kategorie-Limits"),
+    TREND_MINI("6-Monats-Verlauf", "Einnahmen vs. Ausgaben im Trend"),
+    RECENT_TRANSACTIONS("Letzte Buchungen", "Aktuelle Einträge dieses Monats")
+}

@@ -4,11 +4,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import de.haushaltsplaner.app.data.BudgetRepository
+import de.haushaltsplaner.app.data.DashboardConfig
+import de.haushaltsplaner.app.data.UserPreferences
+import de.haushaltsplaner.app.data.UserPreferencesStore
 import de.haushaltsplaner.app.data.db.CategoryEntity
 import de.haushaltsplaner.app.data.db.RecurringRuleEntity
 import de.haushaltsplaner.app.data.db.RecurringRuleWithCategory
 import de.haushaltsplaner.app.data.db.TransactionEntity
 import de.haushaltsplaner.app.data.db.TransactionWithCategory
+import de.haushaltsplaner.app.data.model.ThemeMode
 import de.haushaltsplaner.app.data.model.TransactionType
 import de.haushaltsplaner.app.domain.BudgetCalculator
 import de.haushaltsplaner.app.domain.CategoryBreakdown
@@ -27,7 +31,12 @@ import kotlinx.coroutines.launch
 import java.time.YearMonth
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class MainViewModel(val repository: BudgetRepository) : ViewModel() {
+class MainViewModel(
+    val repository: BudgetRepository,
+    val preferencesStore: UserPreferencesStore
+) : ViewModel() {
+
+    val userPreferences: StateFlow<UserPreferences> = preferencesStore.preferences
 
     private val _selectedMonth = MutableStateFlow(YearMonth.now())
     val selectedMonth: StateFlow<YearMonth> = _selectedMonth.asStateFlow()
@@ -181,10 +190,25 @@ class MainViewModel(val repository: BudgetRepository) : ViewModel() {
         }
     }
 
-    class Factory(private val repository: BudgetRepository) : ViewModelProvider.Factory {
+    fun setThemeMode(mode: ThemeMode) {
+        preferencesStore.setThemeMode(mode)
+    }
+
+    fun updateDashboardConfig(transform: (DashboardConfig) -> DashboardConfig) {
+        preferencesStore.updateDashboardConfig(transform)
+    }
+
+    fun resetDashboardConfig() {
+        preferencesStore.resetDashboardConfig()
+    }
+
+    class Factory(
+        private val repository: BudgetRepository,
+        private val preferencesStore: UserPreferencesStore
+    ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return MainViewModel(repository) as T
+            return MainViewModel(repository, preferencesStore) as T
         }
     }
 }
