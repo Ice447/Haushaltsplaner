@@ -1,0 +1,20 @@
+package de.haushaltsplaner.app.data.db
+
+import androidx.room.TypeConverter
+import de.haushaltsplaner.app.data.model.RecurrenceFrequency
+import de.haushaltsplaner.app.data.model.TransactionType
+
+class Converters {
+    @TypeConverter
+    fun fromTransactionType(value: TransactionType): String = value.name
+
+    @TypeConverter
+    fun toTransactionType(value: String): TransactionType = TransactionType.valueOf(value)
+
+    @TypeConverter
+    fun fromRecurrenceFrequency(value: RecurrenceFrequency): String = value.name
+
+    @TypeConverter
+    fun toRecurrenceFrequency(value: String): RecurrenceFrequency =
+        RecurrenceFrequency.valueOf(value)
+}
