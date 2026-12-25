@@ -1,0 +1,254 @@
+package de.haushaltsplaner.app.data.backup
+
+import de.haushaltsplaner.app.data.BudgetRepository
+import de.haushaltsplaner.app.data.db.AppSettingsEntity
+import de.haushaltsplaner.app.data.db.CategoryEntity
+import de.haushaltsplaner.app.data.db.RecurringRuleEntity
+import de.haushaltsplaner.app.data.db.TransactionEntity
+import de.haushaltsplaner.app.data.db.TransactionWithCategory
+import de.haushaltsplaner.app.data.model.RecurrenceFrequency
+import de.haushaltsplaner.app.data.model.TransactionType
+import de.haushaltsplaner.app.domain.DateFormatter
+import de.haushaltsplaner.app.domain.MoneyFormatter
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.time.LocalDate
+import java.time.YearMonth
+
+@Serializable
+data class BackupPayload(
+    val schemaVersion: Int = 1,
+    val exportedAt: String = LocalDate.now().toString(),
+    val categories: List<CategoryBackup>,
+    val recurringRules: List<RecurringRuleBackup>,
+    val transactions: List<TransactionBackup>,
+    val settings: SettingsBackup = SettingsBackup()
+)
+
+@Serializable
+data class CategoryBackup(
+    val id: Long,
+    val name: String,
+    val type: String,
+    val iconKey: String,
+    val colorArgb: Long,
+    val monthlyBudgetCents: Long? = null,
+    val isArchived: Boolean = false,
+    val sortOrder: Int = 0
+)
+
+@Serializable
+data class RecurringRuleBackup(
+    val id: Long,
+    val title: String,
+    val amountCents: Long,
+    val type: String,
+    val categoryId: Long,
+    val frequency: String,
+    val dayOfMonth: Int,
+    val startDateEpochDay: Long,
+    val endDateEpochDay: Long? = null,
+    val isActive: Boolean = true,
+    val note: String = ""
+)
+
+@Serializable
+data class TransactionBackup(
+    val id: Long,
+    val title: String,
+    val amountCents: Long,
+    val type: String,
+    val categoryId: Long,
+    val dateEpochDay: Long,
+    val yearMonth: String,
+    val note: String = "",
+    val recurringRuleId: Long? = null,
+    val occurrenceKey: String? = null,
+    val isSkipped: Boolean = false
+)
+
+@Serializable
+data class SettingsBackup(
+    val monthlyOverallBudgetCents: Long? = null
+)
+
+object BackupSerializer {
+    private val json = Json {
+        prettyPrint = true
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+
+    fun encode(payload: BackupPayload): String = json.encodeToString(payload)
+
+    fun decode(rawJson: String): BackupPayload {
+        val payload = json.decodeFromString<BackupPayload>(rawJson)
+        require(payload.schemaVersion in 1..1) {
+            "Nicht unterstützte Backup-Version: ${payload.schemaVersion}"
+        }
+        require(payload.categories.isNotEmpty()) {
+            "Backup enthält keine Kategorien."
+        }
+        return payload
+    }
+
+    fun toCsv(transactions: List<TransactionWithCategory>): String {
+        val sb = StringBuilder()
+        // UTF-8 BOM for Excel compatibility
+        sb.append('\uFEFF')
+        sb.append("Datum;Typ;Kategorie;Beschreibung;Betrag (EUR);Wiederkehrend;Notiz\r\n")
+
+        for (item in transactions.sortedBy { it.transaction.dateEpochDay }) {
+            val tx = item.transaction
+            val date = DateFormatter.formatDate(tx.dateEpochDay)
+            val typeLabel = tx.type.label
+            val category = escapeCsv(item.category.name)
+            val title = escapeCsv(tx.title.ifBlank { item.category.name })
+            val signedCents = if (tx.type == TransactionType.EXPENSE) -tx.amountCents else tx.amountCents
+            val amount = MoneyFormatter.formatCsvDecimal(signedCents)
+            val recurring = if (tx.recurringRuleId != null) "Ja" else "Nein"
+            val note = escapeCsv(tx.note)
+
+            sb.append("$date;$typeLabel;$category;$title;$amount;$recurring;$note\r\n")
+        }
+        return sb.toString()
+    }
+
+    private fun escapeCsv(value: String): String {
+        val sanitized = value.replace("\r\n", " ").replace("\n", " ").replace("\r", " ")
+        return if (sanitized.contains(';') || sanitized.contains('"')) {
+            "\"${sanitized.replace("\"", "\"\"")}\""
+        } else {
+            sanitized
+        }
+    }
+}
+
+class BackupManager(private val repository: BudgetRepository) {
+    suspend fun exportJson(): String {
+        val categories = repository.getAllCategories().map {
+            CategoryBackup(
+                id = it.id,
+                name = it.name,
+                type = it.type.name,
+                iconKey = it.iconKey,
+                colorArgb = it.colorArgb,
+                monthlyBudgetCents = it.monthlyBudgetCents,
+                isArchived = it.isArchived,
+                sortOrder = it.sortOrder
+            )
+        }
+        val rules = repository.getAllRecurringRules().map {
+            RecurringRuleBackup(
+                id = it.id,
+                title = it.title,
+                amountCents = it.amountCents,
+                type = it.type.name,
+                categoryId = it.categoryId,
+                frequency = it.frequency.name,
+                dayOfMonth = it.dayOfMonth,
+                startDateEpochDay = it.startDateEpochDay,
+                endDateEpochDay = it.endDateEpochDay,
+                isActive = it.isActive,
+                note = it.note
+            )
+        }
+        val transactions = repository.getAllTransactions().map {
+            TransactionBackup(
+                id = it.id,
+                title = it.title,
+                amountCents = it.amountCents,
+                type = it.type.name,
+                categoryId = it.categoryId,
+                dateEpochDay = it.dateEpochDay,
+                yearMonth = it.yearMonth,
+                note = it.note,
+                recurringRuleId = it.recurringRuleId,
+                occurrenceKey = it.occurrenceKey,
+                isSkipped = it.isSkipped
+            )
+        }
+        val settings = SettingsBackup(
+            monthlyOverallBudgetCents = repository.getSettings()?.monthlyOverallBudgetCents
+        )
+
+        return BackupSerializer.encode(
+            BackupPayload(
+                schemaVersion = 1,
+                exportedAt = LocalDate.now().toString(),
+                categories = categories,
+                recurringRules = rules,
+                transactions = transactions,
+                settings = settings
+            )
+        )
+    }
+
+    suspend fun importJson(rawJson: String) {
+        val payload = BackupSerializer.decode(rawJson)
+        val categories = payload.categories.map {
+            CategoryEntity(
+                id = it.id,
+                name = it.name,
+                type = TransactionType.valueOf(it.type),
+                iconKey = it.iconKey,
+                colorArgb = it.colorArgb,
+                monthlyBudgetCents = it.monthlyBudgetCents,
+                isArchived = it.isArchived,
+                sortOrder = it.sortOrder
+            )
+        }
+        val rules = payload.recurringRules.map {
+            RecurringRuleEntity(
+                id = it.id,
+                title = it.title,
+                amountCents = it.amountCents,
+                type = TransactionType.valueOf(it.type),
+                categoryId = it.categoryId,
+                frequency = RecurrenceFrequency.valueOf(it.frequency),
+                dayOfMonth = it.dayOfMonth,
+                startDateEpochDay = it.startDateEpochDay,
+                endDateEpochDay = it.endDateEpochDay,
+                isActive = it.isActive,
+                note = it.note
+            )
+        }
+        val transactions = payload.transactions.map {
+            TransactionEntity(
+                id = it.id,
+                title = it.title,
+                amountCents = it.amountCents,
+                type = TransactionType.valueOf(it.type),
+                categoryId = it.categoryId,
+                dateEpochDay = it.dateEpochDay,
+                yearMonth = it.yearMonth,
+                note = it.note,
+                recurringRuleId = it.recurringRuleId,
+                occurrenceKey = it.occurrenceKey,
+                isSkipped = it.isSkipped
+            )
+        }
+        val settings = AppSettingsEntity(
+            id = 1,
+            monthlyOverallBudgetCents = payload.settings.monthlyOverallBudgetCents
+        )
+
+        repository.replaceAllData(
+            categories = categories,
+            rules = rules,
+            transactions = transactions,
+            settings = settings
+        )
+    }
+
+    suspend fun exportMonthCsv(yearMonth: YearMonth): String {
+        val txs = repository.getMonthTransactions(yearMonth)
+        return BackupSerializer.toCsv(txs)
+    }
+
+    suspend fun exportYearCsv(year: Int): String {
+        val txs = repository.getYearTransactions(year)
+        return BackupSerializer.toCsv(txs)
+    }
+}
