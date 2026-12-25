@@ -14,7 +14,7 @@ import androidx.compose.material.icons.rounded.LocalGasStation
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.School
@@ -50,7 +50,7 @@ object CategoryIcons {
         CategoryIconOption("school", Icons.Rounded.School, "Bildung"),
         CategoryIconOption("child_care", Icons.Rounded.ChildCare, "Kinder"),
         CategoryIconOption("pets", Icons.Rounded.Pets, "Haustier"),
-        CategoryIconOption("receipt_long", Icons.Rounded.ReceiptLong, "Rechnung"),
+        CategoryIconOption("receipt_long", Icons.AutoMirrored.Rounded.ReceiptLong, "Rechnung"),
         CategoryIconOption("work", Icons.Rounded.Work, "Gehalt"),
         CategoryIconOption("payments", Icons.Rounded.Payments, "Einnahme"),
         CategoryIconOption("account_balance", Icons.Rounded.AccountBalance, "Bank"),

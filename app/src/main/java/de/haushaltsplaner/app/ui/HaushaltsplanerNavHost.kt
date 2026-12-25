@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Dashboard
-import androidx.compose.material.icons.rounded.ListAlt
+import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material3.FloatingActionButton
@@ -48,7 +48,7 @@ import kotlinx.coroutines.launch
 
 sealed class AppRoute(val route: String, val label: String, val icon: ImageVector? = null) {
     data object Dashboard : AppRoute("dashboard", "Übersicht", Icons.Rounded.Dashboard)
-    data object Transactions : AppRoute("transactions", "Buchungen", Icons.Rounded.ListAlt)
+    data object Transactions : AppRoute("transactions", "Buchungen", Icons.AutoMirrored.Rounded.ListAlt)
     data object Recurring : AppRoute("recurring", "Fixkosten", Icons.Rounded.Repeat)
     data object More : AppRoute("more", "Mehr", Icons.Rounded.Menu)
     data object Categories : AppRoute("categories", "Kategorien")
