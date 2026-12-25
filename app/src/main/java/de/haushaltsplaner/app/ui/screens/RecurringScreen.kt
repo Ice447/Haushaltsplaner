@@ -34,7 +34,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.haushaltsplaner.app.data.db.RecurringRuleWithCategory
-import de.haushaltsplaner.app.data.model.RecurrenceFrequency
 import de.haushaltsplaner.app.data.model.TransactionType
 import de.haushaltsplaner.app.domain.MoneyFormatter
 import de.haushaltsplaner.app.domain.RecurringSchedule
@@ -174,11 +173,7 @@ fun RecurringScreen(
                     filtered.forEachIndexed { index, item ->
                         val rule = item.rule
                         val cat = item.category
-                        val frequencyText = if (rule.frequency == RecurrenceFrequency.WEEKLY) {
-                            rule.frequency.label
-                        } else {
-                            "${rule.frequency.label} · am ${rule.dayOfMonth}."
-                        }
+                        val frequencyText = RecurringSchedule.formatFrequencyLabel(rule)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()

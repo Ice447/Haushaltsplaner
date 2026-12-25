@@ -51,6 +51,9 @@ interface RecurringRuleDao {
     @Query("SELECT * FROM recurring_rules WHERE isActive = 1")
     suspend fun getActive(): List<RecurringRuleEntity>
 
+    @Query("SELECT * FROM recurring_rules WHERE id = :id")
+    suspend fun getById(id: Long): RecurringRuleEntity?
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(rule: RecurringRuleEntity): Long
 
@@ -127,6 +130,18 @@ interface TransactionDao {
 
     @Query("SELECT occurrenceKey FROM transactions WHERE yearMonth = :yearMonth AND occurrenceKey IS NOT NULL")
     suspend fun getOccurrenceKeysForMonth(yearMonth: String): List<String>
+
+    @Query("SELECT DISTINCT yearMonth FROM transactions WHERE recurringRuleId = :ruleId")
+    suspend fun getDistinctYearMonthsForRule(ruleId: Long): List<String>
+
+    @Query("SELECT DISTINCT yearMonth FROM transactions WHERE recurringRuleId = :ruleId AND isManuallyEdited = 1 AND isSkipped = 0")
+    suspend fun getManuallyEditedYearMonthsForRule(ruleId: Long): List<String>
+
+    @Query("DELETE FROM transactions WHERE recurringRuleId = :ruleId AND isManuallyEdited = 0 AND isSkipped = 0")
+    suspend fun deleteUntouchedOccurrencesForRule(ruleId: Long)
+
+    @Query("DELETE FROM transactions WHERE recurringRuleId = :ruleId AND isManuallyEdited = 0 AND isSkipped = 0 AND yearMonth >= :fromYearMonth")
+    suspend fun deleteUntouchedOccurrencesForRuleFromMonth(ruleId: Long, fromYearMonth: String)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIgnore(transaction: TransactionEntity): Long

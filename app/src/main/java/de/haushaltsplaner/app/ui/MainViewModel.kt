@@ -146,17 +146,13 @@ class MainViewModel(
 
     fun saveRecurringRule(rule: RecurringRuleEntity) {
         viewModelScope.launch {
-            repository.saveRecurringRule(rule)
-            repository.ensureRecurringForMonth(_selectedMonth.value)
+            repository.saveRecurringRule(rule, _selectedMonth.value)
         }
     }
 
     fun toggleRecurringRule(id: Long, active: Boolean) {
         viewModelScope.launch {
-            repository.setRecurringRuleActive(id, active)
-            if (active) {
-                repository.ensureRecurringForMonth(_selectedMonth.value)
-            }
+            repository.setRecurringRuleActive(id, active, _selectedMonth.value)
         }
     }
 

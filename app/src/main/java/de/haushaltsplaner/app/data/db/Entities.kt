@@ -6,6 +6,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
+import de.haushaltsplaner.app.data.model.CustomIntervalUnit
 import de.haushaltsplaner.app.data.model.RecurrenceFrequency
 import de.haushaltsplaner.app.data.model.TransactionType
 
@@ -44,7 +45,9 @@ data class RecurringRuleEntity(
     val startDateEpochDay: Long,
     val endDateEpochDay: Long? = null,
     val isActive: Boolean = true,
-    val note: String = ""
+    val note: String = "",
+    val customIntervalCount: Int = 1,
+    val customIntervalUnit: CustomIntervalUnit = CustomIntervalUnit.MONTHS
 )
 
 @Entity(
@@ -81,7 +84,8 @@ data class TransactionEntity(
     val note: String = "",
     val recurringRuleId: Long? = null,
     val occurrenceKey: String? = null,
-    val isSkipped: Boolean = false
+    val isSkipped: Boolean = false,
+    val isManuallyEdited: Boolean = false
 )
 
 @Entity(tableName = "app_settings")

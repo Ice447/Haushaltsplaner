@@ -69,31 +69,43 @@ class BudgetRepository(private val database: AppDatabase) {
     suspend fun ensureRecurringForMonth(yearMonth: YearMonth) {
         val activeRules = recurringRuleDao.getActive()
         if (activeRules.isEmpty()) return
+        for (rule in activeRules) {
+            generateMissingForRule(rule, yearMonth)
+        }
+    }
+
+    private suspend fun generateMissingForRule(rule: RecurringRuleEntity, yearMonth: YearMonth) {
+        if (!rule.isActive) return
+        val dueDates = RecurringSchedule.dueDatesForMonth(rule, yearMonth)
+        if (dueDates.isEmpty()) return
 
         val ymKey = DateFormatter.formatYearMonthKey(yearMonth)
         val existingKeys = transactionDao.getOccurrenceKeysForMonth(ymKey).toSet()
-        val toInsert = mutableListOf<TransactionEntity>()
 
-        for (rule in activeRules) {
-            val dueDates = RecurringSchedule.dueDatesForMonth(rule, yearMonth)
-            for (date in dueDates) {
-                val occKey = "${rule.id}:$date"
-                if (occKey !in existingKeys) {
-                    toInsert.add(
-                        TransactionEntity(
-                            title = rule.title,
-                            amountCents = rule.amountCents,
-                            type = rule.type,
-                            categoryId = rule.categoryId,
-                            dateEpochDay = date.toEpochDay(),
-                            yearMonth = ymKey,
-                            note = rule.note,
-                            recurringRuleId = rule.id,
-                            occurrenceKey = occKey,
-                            isSkipped = false
-                        )
+        // Protect a manually edited single-month occurrence even if the rule's dayOfMonth changed.
+        if (dueDates.size == 1 && ymKey in transactionDao.getManuallyEditedYearMonthsForRule(rule.id)) {
+            return
+        }
+
+        val toInsert = mutableListOf<TransactionEntity>()
+        for (date in dueDates) {
+            val occKey = "${rule.id}:$date"
+            if (occKey !in existingKeys) {
+                toInsert.add(
+                    TransactionEntity(
+                        title = rule.title,
+                        amountCents = rule.amountCents,
+                        type = rule.type,
+                        categoryId = rule.categoryId,
+                        dateEpochDay = date.toEpochDay(),
+                        yearMonth = ymKey,
+                        note = rule.note,
+                        recurringRuleId = rule.id,
+                        occurrenceKey = occKey,
+                        isSkipped = false,
+                        isManuallyEdited = false
                     )
-                }
+                )
             }
         }
 
@@ -131,17 +143,52 @@ class BudgetRepository(private val database: AppDatabase) {
         }
     }
 
-    suspend fun saveRecurringRule(rule: RecurringRuleEntity): Long {
-        return if (rule.id == 0L) {
-            recurringRuleDao.insert(rule)
-        } else {
-            recurringRuleDao.update(rule)
-            rule.id
+    suspend fun saveRecurringRule(rule: RecurringRuleEntity, currentMonth: YearMonth): Long {
+        return database.withTransaction {
+            val isUpdate = rule.id != 0L
+            val savedId = if (isUpdate) {
+                recurringRuleDao.update(rule)
+                rule.id
+            } else {
+                recurringRuleDao.insert(rule)
+            }
+            val savedRule = rule.copy(id = savedId)
+
+            if (isUpdate) {
+                val existingMonths = transactionDao.getDistinctYearMonthsForRule(savedId)
+                    .mapNotNull { runCatching { YearMonth.parse(it) }.getOrNull() }
+                if (savedRule.isActive) {
+                    transactionDao.deleteUntouchedOccurrencesForRule(savedId)
+                    (existingMonths + currentMonth).toSet().forEach { month ->
+                        generateMissingForRule(savedRule, month)
+                    }
+                } else {
+                    transactionDao.deleteUntouchedOccurrencesForRuleFromMonth(
+                        ruleId = savedId,
+                        fromYearMonth = DateFormatter.formatYearMonthKey(currentMonth)
+                    )
+                }
+            } else if (savedRule.isActive) {
+                generateMissingForRule(savedRule, currentMonth)
+            }
+            savedId
         }
     }
 
-    suspend fun setRecurringRuleActive(id: Long, active: Boolean) {
-        recurringRuleDao.setActive(id, active)
+    suspend fun setRecurringRuleActive(id: Long, active: Boolean, currentMonth: YearMonth) {
+        database.withTransaction {
+            recurringRuleDao.setActive(id, active)
+            if (!active) {
+                transactionDao.deleteUntouchedOccurrencesForRuleFromMonth(
+                    ruleId = id,
+                    fromYearMonth = DateFormatter.formatYearMonthKey(currentMonth)
+                )
+            } else {
+                recurringRuleDao.getById(id)?.let { rule ->
+                    generateMissingForRule(rule, currentMonth)
+                }
+            }
+        }
     }
 
     suspend fun deleteRecurringRule(id: Long) {

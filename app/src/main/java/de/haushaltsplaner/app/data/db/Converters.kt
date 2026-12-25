@@ -1,6 +1,7 @@
 package de.haushaltsplaner.app.data.db
 
 import androidx.room.TypeConverter
+import de.haushaltsplaner.app.data.model.CustomIntervalUnit
 import de.haushaltsplaner.app.data.model.RecurrenceFrequency
 import de.haushaltsplaner.app.data.model.TransactionType
 
@@ -17,4 +18,11 @@ class Converters {
     @TypeConverter
     fun toRecurrenceFrequency(value: String): RecurrenceFrequency =
         RecurrenceFrequency.valueOf(value)
+
+    @TypeConverter
+    fun fromCustomIntervalUnit(value: CustomIntervalUnit): String = value.name
+
+    @TypeConverter
+    fun toCustomIntervalUnit(value: String): CustomIntervalUnit =
+        CustomIntervalUnit.entries.firstOrNull { it.name == value } ?: CustomIntervalUnit.MONTHS
 }

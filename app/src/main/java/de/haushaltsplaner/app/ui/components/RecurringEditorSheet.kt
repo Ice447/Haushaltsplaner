@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
@@ -33,6 +34,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,10 +55,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.haushaltsplaner.app.data.db.CategoryEntity
 import de.haushaltsplaner.app.data.db.RecurringRuleEntity
+import de.haushaltsplaner.app.data.model.CustomIntervalUnit
 import de.haushaltsplaner.app.data.model.RecurrenceFrequency
 import de.haushaltsplaner.app.data.model.TransactionType
 import de.haushaltsplaner.app.domain.DateFormatter
 import de.haushaltsplaner.app.domain.MoneyFormatter
+import de.haushaltsplaner.app.domain.RecurringSchedule
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -80,6 +84,19 @@ fun RecurringEditorSheet(
     var frequency by remember(existing) {
         mutableStateOf(existing?.frequency ?: RecurrenceFrequency.MONTHLY)
     }
+    var customCountText by remember(existing) {
+        mutableStateOf(
+            if (existing != null && existing.frequency == RecurrenceFrequency.CUSTOM) {
+                existing.customIntervalCount.coerceAtLeast(1).toString()
+            } else {
+                "2"
+            }
+        )
+    }
+    var customUnit by remember(existing) {
+        mutableStateOf(existing?.customIntervalUnit ?: CustomIntervalUnit.MONTHS)
+    }
+    var customCountError by remember { mutableStateOf(false) }
     var dayOfMonth by remember(existing) {
         mutableIntStateOf(existing?.dayOfMonth ?: LocalDate.now().dayOfMonth)
     }
@@ -205,6 +222,33 @@ fun RecurringEditorSheet(
                 fontWeight = FontWeight.SemiBold
             )
 
+            if (existing != null) {
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Info,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Änderungen aktualisieren alle automatisch erstellten Buchungen dieser Regel (manuell bearbeitete Monate bleiben erhalten).",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+            }
+
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                 TransactionType.entries.forEachIndexed { index, option ->
                     SegmentedButton(
@@ -305,7 +349,49 @@ fun RecurringEditorSheet(
                 }
             }
 
-            if (frequency != RecurrenceFrequency.WEEKLY) {
+            if (frequency == RecurrenceFrequency.CUSTOM) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = customCountText,
+                            onValueChange = { raw ->
+                                customCountText = raw.filter { it.isDigit() }.take(3)
+                                customCountError = false
+                            },
+                            label = { Text("Alle …") },
+                            placeholder = { Text("z. B. 2") },
+                            singleLine = true,
+                            isError = customCountError,
+                            supportingText = if (customCountError) {
+                                { Text("Bitte eine Zahl zwischen 1 und 365 eingeben.") }
+                            } else null,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            CustomIntervalUnit.entries.forEach { unit ->
+                                FilterChip(
+                                    selected = customUnit == unit,
+                                    onClick = { customUnit = unit },
+                                    label = { Text(unit.pluralLabel) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (RecurringSchedule.usesDayOfMonth(frequency, customUnit)) {
                 OutlinedTextField(
                     value = dayText,
                     onValueChange = { raw ->
@@ -388,9 +474,13 @@ fun RecurringEditorSheet(
                         val trimmedTitle = title.trim()
                         val cents = MoneyFormatter.parseEuroToCents(amountText)
                         val catId = selectedCategoryId
-                        if (trimmedTitle.isEmpty() || cents == null || catId == null) {
+                        val parsedCustomCount = customCountText.toIntOrNull()
+                        val isCustomInvalid = frequency == RecurrenceFrequency.CUSTOM &&
+                            (parsedCustomCount == null || parsedCustomCount !in 1..365)
+                        if (trimmedTitle.isEmpty() || cents == null || catId == null || isCustomInvalid) {
                             titleError = trimmedTitle.isEmpty()
                             amountError = cents == null
+                            customCountError = isCustomInvalid
                             return@Button
                         }
                         val validDay = (dayText.toIntOrNull() ?: dayOfMonth).coerceIn(1, 31)
@@ -411,7 +501,17 @@ fun RecurringEditorSheet(
                                 startDateEpochDay = startDate.toEpochDay(),
                                 endDateEpochDay = finalEndDay,
                                 isActive = isActive,
-                                note = note.trim()
+                                note = note.trim(),
+                                customIntervalCount = if (frequency == RecurrenceFrequency.CUSTOM) {
+                                    parsedCustomCount!!.coerceIn(1, 365)
+                                } else {
+                                    1
+                                },
+                                customIntervalUnit = if (frequency == RecurrenceFrequency.CUSTOM) {
+                                    customUnit
+                                } else {
+                                    CustomIntervalUnit.MONTHS
+                                }
                             )
                         )
                     },

@@ -317,7 +317,9 @@ fun TransactionEditorSheet(
                             note = note.trim(),
                             recurringRuleId = existing?.recurringRuleId,
                             occurrenceKey = existing?.occurrenceKey,
-                            isSkipped = false
+                            isSkipped = false,
+                            isManuallyEdited = existing != null &&
+                                (existing.recurringRuleId != null || existing.isManuallyEdited)
                         )
                         onSave(saved)
                     },

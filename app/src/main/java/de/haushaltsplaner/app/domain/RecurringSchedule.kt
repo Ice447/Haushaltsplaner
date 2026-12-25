@@ -1,6 +1,7 @@
 package de.haushaltsplaner.app.domain
 
 import de.haushaltsplaner.app.data.db.RecurringRuleEntity
+import de.haushaltsplaner.app.data.model.CustomIntervalUnit
 import de.haushaltsplaner.app.data.model.RecurrenceFrequency
 import java.time.LocalDate
 import java.time.YearMonth
@@ -21,18 +22,24 @@ object RecurringSchedule {
 
         return when (rule.frequency) {
             RecurrenceFrequency.MONTHLY -> {
-                val clampedDay = min(rule.dayOfMonth.coerceAtLeast(1), yearMonth.lengthOfMonth())
-                val date = yearMonth.atDay(clampedDay)
-                if (isWithinBounds(date, startDate, endDate)) listOf(date) else emptyList()
+                singleMonthDayDate(rule.dayOfMonth, yearMonth, startDate, endDate)
             }
 
             RecurrenceFrequency.QUARTERLY -> {
                 val startYm = YearMonth.from(startDate)
                 val monthsBetween = ChronoUnit.MONTHS.between(startYm, yearMonth)
                 if (monthsBetween >= 0 && monthsBetween % 3L == 0L) {
-                    val clampedDay = min(rule.dayOfMonth.coerceAtLeast(1), yearMonth.lengthOfMonth())
-                    val date = yearMonth.atDay(clampedDay)
-                    if (isWithinBounds(date, startDate, endDate)) listOf(date) else emptyList()
+                    singleMonthDayDate(rule.dayOfMonth, yearMonth, startDate, endDate)
+                } else {
+                    emptyList()
+                }
+            }
+
+            RecurrenceFrequency.SEMI_ANNUAL -> {
+                val startYm = YearMonth.from(startDate)
+                val monthsBetween = ChronoUnit.MONTHS.between(startYm, yearMonth)
+                if (monthsBetween >= 0 && monthsBetween % 6L == 0L) {
+                    singleMonthDayDate(rule.dayOfMonth, yearMonth, startDate, endDate)
                 } else {
                     emptyList()
                 }
@@ -40,30 +47,46 @@ object RecurringSchedule {
 
             RecurrenceFrequency.YEARLY -> {
                 if (yearMonth.year >= startDate.year && yearMonth.month == startDate.month) {
-                    val clampedDay = min(rule.dayOfMonth.coerceAtLeast(1), yearMonth.lengthOfMonth())
-                    val date = yearMonth.atDay(clampedDay)
-                    if (isWithinBounds(date, startDate, endDate)) listOf(date) else emptyList()
+                    singleMonthDayDate(rule.dayOfMonth, yearMonth, startDate, endDate)
                 } else {
                     emptyList()
                 }
             }
 
             RecurrenceFrequency.WEEKLY -> {
-                val results = mutableListOf<LocalDate>()
-                val weeksToFirst = if (startDate.isBefore(monthStart)) {
-                    val daysDiff = ChronoUnit.DAYS.between(startDate, monthStart)
-                    (daysDiff + 6) / 7
-                } else {
-                    0L
-                }
-                var current = startDate.plusWeeks(weeksToFirst)
-                while (!current.isAfter(monthEnd)) {
-                    if (isWithinBounds(current, startDate, endDate)) {
-                        results.add(current)
+                stepDayDates(startDate, endDate, monthStart, monthEnd, stepDays = 7L)
+            }
+
+            RecurrenceFrequency.CUSTOM -> {
+                val step = rule.customIntervalCount.coerceAtLeast(1).toLong()
+                when (rule.customIntervalUnit) {
+                    CustomIntervalUnit.DAYS -> {
+                        stepDayDates(startDate, endDate, monthStart, monthEnd, stepDays = step)
                     }
-                    current = current.plusWeeks(1)
+
+                    CustomIntervalUnit.WEEKS -> {
+                        stepDayDates(startDate, endDate, monthStart, monthEnd, stepDays = step * 7L)
+                    }
+
+                    CustomIntervalUnit.MONTHS -> {
+                        val startYm = YearMonth.from(startDate)
+                        val monthsBetween = ChronoUnit.MONTHS.between(startYm, yearMonth)
+                        if (monthsBetween >= 0 && monthsBetween % step == 0L) {
+                            singleMonthDayDate(rule.dayOfMonth, yearMonth, startDate, endDate)
+                        } else {
+                            emptyList()
+                        }
+                    }
+
+                    CustomIntervalUnit.YEARS -> {
+                        val yearsBetween = (yearMonth.year - startDate.year).toLong()
+                        if (yearsBetween >= 0 && yearsBetween % step == 0L && yearMonth.month == startDate.month) {
+                            singleMonthDayDate(rule.dayOfMonth, yearMonth, startDate, endDate)
+                        } else {
+                            emptyList()
+                        }
+                    }
                 }
-                results
             }
         }
     }
@@ -74,8 +97,82 @@ object RecurringSchedule {
             RecurrenceFrequency.MONTHLY -> rule.amountCents
             RecurrenceFrequency.WEEKLY -> (rule.amountCents * 52L) / 12L
             RecurrenceFrequency.QUARTERLY -> rule.amountCents / 3L
+            RecurrenceFrequency.SEMI_ANNUAL -> rule.amountCents / 6L
             RecurrenceFrequency.YEARLY -> rule.amountCents / 12L
+            RecurrenceFrequency.CUSTOM -> {
+                val step = rule.customIntervalCount.coerceAtLeast(1).toLong()
+                when (rule.customIntervalUnit) {
+                    CustomIntervalUnit.DAYS -> (rule.amountCents * 365L) / (12L * step)
+                    CustomIntervalUnit.WEEKS -> (rule.amountCents * 52L) / (12L * step)
+                    CustomIntervalUnit.MONTHS -> rule.amountCents / step
+                    CustomIntervalUnit.YEARS -> rule.amountCents / (12L * step)
+                }
+            }
         }
+    }
+
+    fun usesDayOfMonth(frequency: RecurrenceFrequency, customUnit: CustomIntervalUnit): Boolean {
+        return when (frequency) {
+            RecurrenceFrequency.WEEKLY -> false
+            RecurrenceFrequency.CUSTOM ->
+                customUnit == CustomIntervalUnit.MONTHS || customUnit == CustomIntervalUnit.YEARS
+            else -> true
+        }
+    }
+
+    fun formatFrequencyLabel(rule: RecurringRuleEntity): String {
+        return when (rule.frequency) {
+            RecurrenceFrequency.WEEKLY -> rule.frequency.label
+            RecurrenceFrequency.CUSTOM -> {
+                val count = rule.customIntervalCount.coerceAtLeast(1)
+                val base = if (count == 1) {
+                    "Alle 1 ${rule.customIntervalUnit.singularLabel}"
+                } else {
+                    "Alle $count ${rule.customIntervalUnit.pluralLabel}"
+                }
+                if (usesDayOfMonth(rule.frequency, rule.customIntervalUnit)) {
+                    "$base · am ${rule.dayOfMonth}."
+                } else {
+                    base
+                }
+            }
+            else -> "${rule.frequency.label} · am ${rule.dayOfMonth}."
+        }
+    }
+
+    private fun singleMonthDayDate(
+        dayOfMonth: Int,
+        yearMonth: YearMonth,
+        startDate: LocalDate,
+        endDate: LocalDate?
+    ): List<LocalDate> {
+        val clampedDay = min(dayOfMonth.coerceAtLeast(1), yearMonth.lengthOfMonth())
+        val date = yearMonth.atDay(clampedDay)
+        return if (isWithinBounds(date, startDate, endDate)) listOf(date) else emptyList()
+    }
+
+    private fun stepDayDates(
+        startDate: LocalDate,
+        endDate: LocalDate?,
+        monthStart: LocalDate,
+        monthEnd: LocalDate,
+        stepDays: Long
+    ): List<LocalDate> {
+        val results = mutableListOf<LocalDate>()
+        val stepsToFirst = if (startDate.isBefore(monthStart)) {
+            val daysDiff = ChronoUnit.DAYS.between(startDate, monthStart)
+            (daysDiff + stepDays - 1L) / stepDays
+        } else {
+            0L
+        }
+        var current = startDate.plusDays(stepsToFirst * stepDays)
+        while (!current.isAfter(monthEnd)) {
+            if (isWithinBounds(current, startDate, endDate)) {
+                results.add(current)
+            }
+            current = current.plusDays(stepDays)
+        }
+        return results
     }
 
     private fun isWithinBounds(date: LocalDate, startDate: LocalDate, endDate: LocalDate?): Boolean {

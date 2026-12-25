@@ -9,6 +9,7 @@ import de.haushaltsplaner.app.data.db.CategoryEntity
 import de.haushaltsplaner.app.data.db.RecurringRuleEntity
 import de.haushaltsplaner.app.data.db.TransactionEntity
 import de.haushaltsplaner.app.data.db.TransactionWithCategory
+import de.haushaltsplaner.app.data.model.CustomIntervalUnit
 import de.haushaltsplaner.app.data.model.RecurrenceFrequency
 import de.haushaltsplaner.app.data.model.ThemeMode
 import de.haushaltsplaner.app.data.model.TransactionType
@@ -54,7 +55,9 @@ data class RecurringRuleBackup(
     val startDateEpochDay: Long,
     val endDateEpochDay: Long? = null,
     val isActive: Boolean = true,
-    val note: String = ""
+    val note: String = "",
+    val customIntervalCount: Int = 1,
+    val customIntervalUnit: String = CustomIntervalUnit.MONTHS.name
 )
 
 @Serializable
@@ -69,7 +72,8 @@ data class TransactionBackup(
     val note: String = "",
     val recurringRuleId: Long? = null,
     val occurrenceKey: String? = null,
-    val isSkipped: Boolean = false
+    val isSkipped: Boolean = false,
+    val isManuallyEdited: Boolean = false
 )
 
 @Serializable
@@ -160,7 +164,9 @@ class BackupManager(
                 startDateEpochDay = it.startDateEpochDay,
                 endDateEpochDay = it.endDateEpochDay,
                 isActive = it.isActive,
-                note = it.note
+                note = it.note,
+                customIntervalCount = it.customIntervalCount,
+                customIntervalUnit = it.customIntervalUnit.name
             )
         }
         val transactions = repository.getAllTransactions().map {
@@ -175,7 +181,8 @@ class BackupManager(
                 note = it.note,
                 recurringRuleId = it.recurringRuleId,
                 occurrenceKey = it.occurrenceKey,
-                isSkipped = it.isSkipped
+                isSkipped = it.isSkipped,
+                isManuallyEdited = it.isManuallyEdited
             )
         }
         val prefs = preferencesStore?.preferences?.value
@@ -223,7 +230,11 @@ class BackupManager(
                 startDateEpochDay = it.startDateEpochDay,
                 endDateEpochDay = it.endDateEpochDay,
                 isActive = it.isActive,
-                note = it.note
+                note = it.note,
+                customIntervalCount = it.customIntervalCount.coerceAtLeast(1),
+                customIntervalUnit = CustomIntervalUnit.entries
+                    .firstOrNull { u -> u.name == it.customIntervalUnit }
+                    ?: CustomIntervalUnit.MONTHS
             )
         }
         val transactions = payload.transactions.map {
@@ -238,7 +249,8 @@ class BackupManager(
                 note = it.note,
                 recurringRuleId = it.recurringRuleId,
                 occurrenceKey = it.occurrenceKey,
-                isSkipped = it.isSkipped
+                isSkipped = it.isSkipped,
+                isManuallyEdited = it.isManuallyEdited
             )
         }
         val settings = AppSettingsEntity(

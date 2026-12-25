@@ -9,7 +9,16 @@ enum class RecurrenceFrequency(val label: String, val shortLabel: String) {
     MONTHLY("Monatlich", "mtl."),
     WEEKLY("Wöchentlich", "wöch."),
     QUARTERLY("Vierteljährlich", "vj."),
-    YEARLY("Jährlich", "jährl.")
+    SEMI_ANNUAL("Halbjährlich", "halbj."),
+    YEARLY("Jährlich", "jährl."),
+    CUSTOM("Benutzerdefiniert", "ind.")
+}
+
+enum class CustomIntervalUnit(val singularLabel: String, val pluralLabel: String) {
+    DAYS("Tag", "Tage"),
+    WEEKS("Woche", "Wochen"),
+    MONTHS("Monat", "Monate"),
+    YEARS("Jahr", "Jahre")
 }
 
 enum class ThemeMode(val label: String) {
