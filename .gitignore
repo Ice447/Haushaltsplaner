@@ -1,0 +1,27 @@
+# Gradle & Build
+.gradle/
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+
+# Local environment
+local.properties
+
+# Signing & Release artifacts
+signing.properties
+.local-signing/
+*.jks
+*.keystore
+*.apk
+*.aab
+*.ap_
+*.dex
