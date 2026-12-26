@@ -3,34 +3,53 @@ package de.haushaltsplaner.app.ui.screens
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.rounded.Upload
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -41,17 +60,29 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import de.haushaltsplaner.app.data.backup.BackupManager
+import de.haushaltsplaner.app.data.backup.RemoteBackupFile
+import de.haushaltsplaner.app.data.backup.WebDavClient
+import de.haushaltsplaner.app.data.backup.WebDavConfig
+import de.haushaltsplaner.app.data.backup.WebDavPreferencesStore
 import de.haushaltsplaner.app.domain.DateFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.YearMonth
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,6 +96,37 @@ fun BackupExportScreen(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
+
+    // WebDAV state
+    val webDavStore = remember(context) { WebDavPreferencesStore(context) }
+    val webDavClient = remember { WebDavClient() }
+    val initialWebDav = remember { webDavStore.load() }
+
+    var serverUrl by remember { mutableStateOf(initialWebDav.serverUrl) }
+    var remoteFolder by remember { mutableStateOf(initialWebDav.remoteFolder) }
+    var username by remember { mutableStateOf(initialWebDav.username) }
+    var password by remember { mutableStateOf(initialWebDav.password) }
+    var lastBackupMillis by remember { mutableStateOf(initialWebDav.lastBackupEpochMillis) }
+    var lastBackupFileName by remember { mutableStateOf(initialWebDav.lastBackupFileName) }
+
+    var passwordVisible by remember { mutableStateOf(false) }
+    var showOpenCloudGuide by remember { mutableStateOf(false) }
+    var isWebDavBusy by remember { mutableStateOf(false) }
+    var remoteFilesDialogList by remember { mutableStateOf<List<RemoteBackupFile>?>(null) }
+    var pendingRemoteRestoreFile by remember { mutableStateOf<RemoteBackupFile?>(null) }
+
+    val buildAndSaveConfig: () -> WebDavConfig = {
+        val cfg = WebDavConfig(
+            serverUrl = serverUrl.trim(),
+            remoteFolder = remoteFolder.trim(),
+            username = username.trim(),
+            password = password,
+            lastBackupEpochMillis = lastBackupMillis,
+            lastBackupFileName = lastBackupFileName
+        )
+        webDavStore.save(cfg)
+        cfg
+    }
 
     val createBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -175,10 +237,112 @@ fun BackupExportScreen(
         )
     }
 
+    if (remoteFilesDialogList != null) {
+        val files = remoteFilesDialogList!!
+        AlertDialog(
+            onDismissRequest = { remoteFilesDialogList = null },
+            title = { Text("Backup auf Server wählen") },
+            text = {
+                if (files.isEmpty()) {
+                    Text("Im Zielordner wurden keine JSON-Backups gefunden.")
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 320.dp)
+                    ) {
+                        items(files, key = { it.fileName }) { file ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        remoteFilesDialogList = null
+                                        pendingRemoteRestoreFile = file
+                                    }
+                                    .padding(vertical = 10.dp)
+                            ) {
+                                Text(
+                                    text = file.fileName,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                val meta = buildList {
+                                    file.sizeBytes?.let { add(formatFileSize(it)) }
+                                    file.lastModified?.let { add(it) }
+                                }.joinToString(" · ")
+                                if (meta.isNotEmpty()) {
+                                    Text(
+                                        text = meta,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { remoteFilesDialogList = null }) {
+                    Text("Schließen")
+                }
+            }
+        )
+    }
+
+    if (pendingRemoteRestoreFile != null) {
+        val fileToRestore = pendingRemoteRestoreFile!!
+        AlertDialog(
+            onDismissRequest = { pendingRemoteRestoreFile = null },
+            title = { Text("Server-Backup wiederherstellen?") },
+            text = {
+                Text("Alle lokalen Buchungen, Fixkosten und Kategorien werden durch „${fileToRestore.fileName}“ ersetzt.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingRemoteRestoreFile = null
+                        val cfg = buildAndSaveConfig()
+                        scope.launch {
+                            isWebDavBusy = true
+                            val result = webDavClient.downloadBackup(cfg, fileToRestore.fileName)
+                            result.fold(
+                                onSuccess = { raw ->
+                                    runCatching {
+                                        backupManager.importJson(raw)
+                                    }.onSuccess {
+                                        onDataRestored()
+                                        snackbarHostState.showSnackbar("Backup von Server wiederhergestellt.")
+                                    }.onFailure { err ->
+                                        snackbarHostState.showSnackbar("Import fehlgeschlagen: ${err.message}")
+                                    }
+                                },
+                                onFailure = { err ->
+                                    snackbarHostState.showSnackbar("Download fehlgeschlagen: ${err.message}")
+                                }
+                            )
+                            isWebDavBusy = false
+                        }
+                    }
+                ) {
+                    Text("Ersetzen", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRemoteRestoreFile = null }) {
+                    Text("Abbrechen")
+                }
+            }
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Backup & Export") },
+                title = { Text("Backup, WebDAV & Export") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Zurück")
@@ -198,7 +362,247 @@ fun BackupExportScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            item {
+            item(key = "webdav") {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "WebDAV-Backup (OpenCloud / Self-Hosted)",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = "Kompatibel mit OpenCloud, Nextcloud, ownCloud & jedem WebDAV-Server.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (isWebDavBusy) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(22.dp),
+                                    strokeWidth = 2.5.dp
+                                )
+                            }
+                        }
+
+                        Surface(
+                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { showOpenCloudGuide = !showOpenCloudGuide }
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Info,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "OpenCloud-Anleitung",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Icon(
+                                        imageVector = if (showOpenCloudGuide) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                }
+                                AnimatedVisibility(visible = showOpenCloudGuide) {
+                                    Column(
+                                        modifier = Modifier.padding(top = 8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = "1. In OpenCloud unter Konto → Einstellungen „WebDAV-Informationen anzeigen“ aktivieren und im Info-Panel deines Spaces die WebDAV-URL kopieren (z. B. https://cloud.example.com/remote.php/dav/spaces/<SPACE-ID>/).",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                                        )
+                                        Text(
+                                            text = "2. Unter Einstellungen → App-Tokens ein neues App-Token erstellen.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                                        )
+                                        Text(
+                                            text = "3. Benutzername und App-Token hier eintragen. Das Token wird verschlüsselt im Android Keystore gespeichert und nicht in Backups exportiert.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        OutlinedTextField(
+                            value = serverUrl,
+                            onValueChange = { serverUrl = it },
+                            label = { Text("WebDAV-URL (Server / Space)") },
+                            placeholder = { Text("https://cloud.example.com/remote.php/dav/spaces/...") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        OutlinedTextField(
+                            value = remoteFolder,
+                            onValueChange = { remoteFolder = it },
+                            label = { Text("Zielordner") },
+                            placeholder = { Text("Haushaltsplaner") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        OutlinedTextField(
+                            value = username,
+                            onValueChange = { username = it },
+                            label = { Text("Benutzername") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        OutlinedTextField(
+                            value = password,
+                            onValueChange = { password = it },
+                            label = { Text("Passwort / App-Token") },
+                            singleLine = true,
+                            visualTransformation = if (passwordVisible) {
+                                VisualTransformation.None
+                            } else {
+                                PasswordVisualTransformation()
+                            },
+                            trailingIcon = {
+                                IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                                    Icon(
+                                        imageVector = if (passwordVisible) {
+                                            Icons.Rounded.VisibilityOff
+                                        } else {
+                                            Icons.Rounded.Visibility
+                                        },
+                                        contentDescription = "Passwort anzeigen"
+                                    )
+                                }
+                            },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        if (lastBackupMillis != null) {
+                            val formattedTime = remember(lastBackupMillis) {
+                                val dt = LocalDateTime.ofInstant(
+                                    Instant.ofEpochMilli(lastBackupMillis!!),
+                                    ZoneId.systemDefault()
+                                )
+                                dt.format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"))
+                            }
+                            Text(
+                                text = "Letztes WebDAV-Backup: $formattedTime${lastBackupFileName?.let { " ($it)" }.orEmpty()}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                val cfg = buildAndSaveConfig()
+                                scope.launch {
+                                    isWebDavBusy = true
+                                    val res = webDavClient.testConnection(cfg)
+                                    isWebDavBusy = false
+                                    snackbarHostState.showSnackbar(
+                                        res.getOrElse { it.message ?: "Verbindung fehlgeschlagen." }
+                                    )
+                                }
+                            },
+                            enabled = !isWebDavBusy && serverUrl.isNotBlank() && username.isNotBlank() && password.isNotBlank(),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.Sync, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Verbindung testen")
+                        }
+
+                        Button(
+                            onClick = {
+                                val cfg = buildAndSaveConfig()
+                                scope.launch {
+                                    isWebDavBusy = true
+                                    runCatching {
+                                        val json = backupManager.exportJson()
+                                        val timestamp = LocalDateTime.now()
+                                            .format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm"))
+                                        val fileName = "haushaltsplaner-backup-$timestamp.json"
+                                        val uploadResult = webDavClient.uploadBackup(cfg, fileName, json)
+                                        uploadResult.getOrThrow() to fileName
+                                    }.onSuccess { (msg, fileName) ->
+                                        val now = System.currentTimeMillis()
+                                        webDavStore.markBackupSuccess(fileName, now)
+                                        lastBackupMillis = now
+                                        lastBackupFileName = fileName
+                                        snackbarHostState.showSnackbar(msg)
+                                    }.onFailure { err ->
+                                        snackbarHostState.showSnackbar("Upload fehlgeschlagen: ${err.message}")
+                                    }
+                                    isWebDavBusy = false
+                                }
+                            },
+                            enabled = !isWebDavBusy && serverUrl.isNotBlank() && username.isNotBlank() && password.isNotBlank(),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.CloudUpload, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Auf Server sichern")
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                val cfg = buildAndSaveConfig()
+                                scope.launch {
+                                    isWebDavBusy = true
+                                    val res = webDavClient.listBackups(cfg)
+                                    isWebDavBusy = false
+                                    res.fold(
+                                        onSuccess = { files -> remoteFilesDialogList = files },
+                                        onFailure = { err ->
+                                            snackbarHostState.showSnackbar(
+                                                "Backup-Liste konnte nicht geladen werden: ${err.message}"
+                                            )
+                                        }
+                                    )
+                                }
+                            },
+                            enabled = !isWebDavBusy && serverUrl.isNotBlank() && username.isNotBlank() && password.isNotBlank(),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.CloudDownload, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Vom Server wiederherstellen")
+                        }
+                    }
+                }
+            }
+
+            item(key = "local-json") {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
@@ -213,7 +617,7 @@ fun BackupExportScreen(
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Sichert alle Kategorien, Fixkosten, Buchungen und dein Budget lokal in einer Datei. Ideal für Handywechsel.",
+                            text = "Sichert alle Kategorien, Fixkosten, Buchungen, Tankdaten und Einstellungen lokal in einer Datei. Ideal für Handywechsel.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -243,7 +647,7 @@ fun BackupExportScreen(
                 }
             }
 
-            item {
+            item(key = "csv") {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
@@ -290,4 +694,10 @@ fun BackupExportScreen(
             }
         }
     }
+}
+
+private fun formatFileSize(bytes: Long): String = when {
+    bytes >= 1024 * 1024 -> String.format("%.1f MB", bytes / (1024.0 * 1024.0))
+    bytes >= 1024 -> "${bytes / 1024} KB"
+    else -> "$bytes B"
 }

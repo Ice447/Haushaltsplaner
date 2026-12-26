@@ -9,9 +9,13 @@ import de.haushaltsplaner.app.data.db.CategoryEntity
 import de.haushaltsplaner.app.data.db.RecurringRuleEntity
 import de.haushaltsplaner.app.data.db.TransactionEntity
 import de.haushaltsplaner.app.data.db.TransactionWithCategory
+import de.haushaltsplaner.app.data.model.AnimationSpeed
+import de.haushaltsplaner.app.data.model.AppColorPalette
+import de.haushaltsplaner.app.data.model.AppCurrency
 import de.haushaltsplaner.app.data.model.CustomIntervalUnit
 import de.haushaltsplaner.app.data.model.FuelType
 import de.haushaltsplaner.app.data.model.RecurrenceFrequency
+import de.haushaltsplaner.app.data.model.StartTab
 import de.haushaltsplaner.app.data.model.ThemeMode
 import de.haushaltsplaner.app.data.model.TransactionType
 import de.haushaltsplaner.app.domain.DateFormatter
@@ -86,6 +90,22 @@ data class TransactionBackup(
 data class SettingsBackup(
     val monthlyOverallBudgetCents: Long? = null,
     val themeMode: String = ThemeMode.SYSTEM.name,
+    val dynamicColor: Boolean = true,
+    val colorPalette: String = AppColorPalette.GOOGLE_BLUE.name,
+    val amoledDark: Boolean = false,
+    val animationSpeed: String = AnimationSpeed.FAST.name,
+    val swipeUpToAddEnabled: Boolean = true,
+    val autoFocusAmountEnabled: Boolean = true,
+    val defaultTransactionType: String = TransactionType.EXPENSE.name,
+    val hapticFeedbackEnabled: Boolean = true,
+    val currency: String = AppCurrency.EUR.name,
+    val compactListMode: Boolean = false,
+    val showDailyTotals: Boolean = true,
+    val confirmBeforeDelete: Boolean = false,
+    val startTab: String = StartTab.DASHBOARD.name,
+    val fuelTrackingEnabled: Boolean = true,
+    val defaultFuelType: String = FuelType.SUPER_E10.name,
+    val vehicleName: String = "",
     val dashboardConfigEncoded: String? = null
 )
 
@@ -200,6 +220,22 @@ class BackupManager(
         val settings = SettingsBackup(
             monthlyOverallBudgetCents = repository.getSettings()?.monthlyOverallBudgetCents,
             themeMode = prefs?.themeMode?.name ?: ThemeMode.SYSTEM.name,
+            dynamicColor = prefs?.dynamicColor ?: true,
+            colorPalette = prefs?.colorPalette?.name ?: AppColorPalette.GOOGLE_BLUE.name,
+            amoledDark = prefs?.amoledDark ?: false,
+            animationSpeed = prefs?.animationSpeed?.name ?: AnimationSpeed.FAST.name,
+            swipeUpToAddEnabled = prefs?.swipeUpToAddEnabled ?: true,
+            autoFocusAmountEnabled = prefs?.autoFocusAmountEnabled ?: true,
+            defaultTransactionType = prefs?.defaultTransactionType?.name ?: TransactionType.EXPENSE.name,
+            hapticFeedbackEnabled = prefs?.hapticFeedbackEnabled ?: true,
+            currency = prefs?.currency?.name ?: AppCurrency.EUR.name,
+            compactListMode = prefs?.compactListMode ?: false,
+            showDailyTotals = prefs?.showDailyTotals ?: true,
+            confirmBeforeDelete = prefs?.confirmBeforeDelete ?: false,
+            startTab = prefs?.startTab?.name ?: StartTab.DASHBOARD.name,
+            fuelTrackingEnabled = prefs?.fuelTrackingEnabled ?: true,
+            defaultFuelType = prefs?.defaultFuelType?.name ?: FuelType.SUPER_E10.name,
+            vehicleName = prefs?.vehicleName ?: "",
             dashboardConfigEncoded = prefs?.dashboardConfig?.encode()
         )
 
@@ -282,10 +318,41 @@ class BackupManager(
         )
 
         preferencesStore?.let { store ->
-            val mode = ThemeMode.entries.firstOrNull { it.name == payload.settings.themeMode }
-                ?: ThemeMode.SYSTEM
-            val config = DashboardConfig.decode(payload.settings.dashboardConfigEncoded)
-            store.replaceAll(UserPreferences(themeMode = mode, dashboardConfig = config))
+            val s = payload.settings
+            val mode = ThemeMode.entries.firstOrNull { it.name == s.themeMode } ?: ThemeMode.SYSTEM
+            val palette = AppColorPalette.entries.firstOrNull { it.name == s.colorPalette }
+                ?: AppColorPalette.GOOGLE_BLUE
+            val anim = AnimationSpeed.entries.firstOrNull { it.name == s.animationSpeed }
+                ?: AnimationSpeed.FAST
+            val defaultTxType = TransactionType.entries.firstOrNull { it.name == s.defaultTransactionType }
+                ?: TransactionType.EXPENSE
+            val currency = AppCurrency.entries.firstOrNull { it.name == s.currency } ?: AppCurrency.EUR
+            val startTab = StartTab.entries.firstOrNull { it.name == s.startTab } ?: StartTab.DASHBOARD
+            val defaultFuel = FuelType.entries.firstOrNull { it.name == s.defaultFuelType }
+                ?: FuelType.SUPER_E10
+            val config = DashboardConfig.decode(s.dashboardConfigEncoded)
+            store.replaceAll(
+                UserPreferences(
+                    themeMode = mode,
+                    dynamicColor = s.dynamicColor,
+                    colorPalette = palette,
+                    amoledDark = s.amoledDark,
+                    animationSpeed = anim,
+                    swipeUpToAddEnabled = s.swipeUpToAddEnabled,
+                    autoFocusAmountEnabled = s.autoFocusAmountEnabled,
+                    defaultTransactionType = defaultTxType,
+                    hapticFeedbackEnabled = s.hapticFeedbackEnabled,
+                    currency = currency,
+                    compactListMode = s.compactListMode,
+                    showDailyTotals = s.showDailyTotals,
+                    confirmBeforeDelete = s.confirmBeforeDelete,
+                    startTab = startTab,
+                    fuelTrackingEnabled = s.fuelTrackingEnabled,
+                    defaultFuelType = defaultFuel,
+                    vehicleName = s.vehicleName,
+                    dashboardConfig = config
+                )
+            )
         }
     }
 
