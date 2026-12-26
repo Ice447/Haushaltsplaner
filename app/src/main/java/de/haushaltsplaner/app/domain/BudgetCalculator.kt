@@ -1,9 +1,12 @@
 package de.haushaltsplaner.app.domain
 
 import de.haushaltsplaner.app.data.db.CategoryEntity
+import de.haushaltsplaner.app.data.db.RecurringRuleWithCategory
 import de.haushaltsplaner.app.data.db.TransactionWithCategory
 import de.haushaltsplaner.app.data.model.TransactionType
+import java.time.LocalDate
 import java.time.YearMonth
+import kotlin.math.roundToLong
 
 data class CategoryBreakdown(
     val category: CategoryEntity,
@@ -34,6 +37,19 @@ data class MonthlyTrendPoint(
     val yearMonth: YearMonth,
     val incomeCents: Long,
     val expenseCents: Long
+)
+
+data class SavingsMetrics(
+    val savingsRatePercent: Float?,
+    val dailyAverageExpenseCents: Long,
+    val projectedMonthExpenseCents: Long,
+    val elapsedDays: Int,
+    val totalDaysInMonth: Int
+)
+
+data class UpcomingRecurringItem(
+    val ruleWithCategory: RecurringRuleWithCategory,
+    val dueDate: LocalDate
 )
 
 object BudgetCalculator {
@@ -144,5 +160,69 @@ object BudgetCalculator {
                 expenseCents = expenseByMonth[key] ?: 0L
             )
         }
+    }
+
+    fun computeSavingsMetrics(
+        summary: MonthlySummary,
+        selectedMonth: YearMonth,
+        today: LocalDate = LocalDate.now()
+    ): SavingsMetrics {
+        val totalDays = selectedMonth.lengthOfMonth()
+        val currentMonth = YearMonth.from(today)
+        val elapsedDays = when {
+            selectedMonth.isBefore(currentMonth) -> totalDays
+            selectedMonth == currentMonth -> today.dayOfMonth.coerceIn(1, totalDays)
+            else -> 1
+        }
+        val savingsRate = if (summary.totalIncomeCents > 0L) {
+            ((summary.totalIncomeCents - summary.totalExpenseCents).toFloat() /
+                summary.totalIncomeCents.toFloat()) * 100f
+        } else {
+            null
+        }
+        val dailyAvg = if (selectedMonth.isAfter(currentMonth)) {
+            0L
+        } else {
+            (summary.variableExpenseCents.toDouble() / elapsedDays.toDouble()).roundToLong()
+        }
+        val projectedExpense = if (selectedMonth == currentMonth) {
+            summary.recurringExpenseCents + dailyAvg * totalDays
+        } else {
+            summary.totalExpenseCents
+        }
+        return SavingsMetrics(
+            savingsRatePercent = savingsRate,
+            dailyAverageExpenseCents = dailyAvg,
+            projectedMonthExpenseCents = projectedExpense,
+            elapsedDays = elapsedDays,
+            totalDaysInMonth = totalDays
+        )
+    }
+
+    fun computeUpcomingRecurring(
+        rules: List<RecurringRuleWithCategory>,
+        selectedMonth: YearMonth,
+        today: LocalDate = LocalDate.now()
+    ): List<UpcomingRecurringItem> {
+        val currentMonth = YearMonth.from(today)
+        if (selectedMonth.isBefore(currentMonth)) return emptyList()
+        return rules
+            .filter { it.rule.isActive && it.rule.type == TransactionType.EXPENSE }
+            .flatMap { rwc ->
+                RecurringSchedule.dueDatesForMonth(rwc.rule, selectedMonth)
+                    .filter { due -> selectedMonth.isAfter(currentMonth) || due.isAfter(today) }
+                    .map { due -> UpcomingRecurringItem(rwc, due) }
+            }
+            .sortedBy { it.dueDate }
+    }
+
+    fun computeTopExpenses(
+        transactions: List<TransactionWithCategory>,
+        limit: Int = 4
+    ): List<TransactionWithCategory> {
+        return transactions
+            .filter { !it.transaction.isSkipped && it.transaction.type == TransactionType.EXPENSE }
+            .sortedByDescending { it.transaction.amountCents }
+            .take(limit)
     }
 }

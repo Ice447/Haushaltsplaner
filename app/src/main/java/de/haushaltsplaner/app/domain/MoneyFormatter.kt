@@ -1,22 +1,33 @@
 package de.haushaltsplaner.app.domain
 
-import java.text.NumberFormat
+import de.haushaltsplaner.app.data.model.AppCurrency
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
 object MoneyFormatter {
-    private val germanCurrency: NumberFormat = NumberFormat.getCurrencyInstance(Locale.GERMANY)
+    @Volatile
+    var activeCurrency: AppCurrency = AppCurrency.EUR
+
+    private val germanSymbols = DecimalFormatSymbols(Locale.GERMANY)
+
+    private fun formatRaw(cents: Long): String {
+        val formatter = DecimalFormat("#,##0.00", germanSymbols)
+        val formattedNumber = formatter.format(cents / 100.0)
+        return "$formattedNumber\u00A0${activeCurrency.symbol}"
+    }
 
     fun formatCents(cents: Long, showPlusSign: Boolean = false): String {
-        val formatted = germanCurrency.format(cents / 100.0)
+        val formatted = formatRaw(cents)
         return if (showPlusSign && cents > 0) "+$formatted" else formatted
     }
 
     fun formatSignedCents(cents: Long): String {
         return when {
-            cents > 0 -> "+${germanCurrency.format(cents / 100.0)}"
-            else -> germanCurrency.format(cents / 100.0)
+            cents > 0 -> "+${formatRaw(cents)}"
+            else -> formatRaw(cents)
         }
     }
 
@@ -33,6 +44,9 @@ object MoneyFormatter {
     fun parseEuroToCents(raw: String): Long? {
         val cleaned = raw
             .replace("€", "")
+            .replace("CHF", "", ignoreCase = true)
+            .replace("$", "")
+            .replace("£", "")
             .replace(" ", "")
             .replace("\u00A0", "")
             .trim()

@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.haushaltsplaner.app.data.model.ThemeMode
+import de.haushaltsplaner.app.domain.MoneyFormatter
 import de.haushaltsplaner.app.ui.HaushaltsplanerNavHost
 import de.haushaltsplaner.app.ui.MainViewModel
 import de.haushaltsplaner.app.ui.theme.HaushaltsplanerTheme
@@ -26,6 +27,7 @@ class MainActivity : ComponentActivity() {
                 factory = MainViewModel.Factory(container.repository, container.preferencesStore)
             )
             val userPreferences by mainViewModel.userPreferences.collectAsStateWithLifecycle()
+            MoneyFormatter.activeCurrency = userPreferences.currency
             val isSystemDark = isSystemInDarkTheme()
             val isDarkTheme = when (userPreferences.themeMode) {
                 ThemeMode.SYSTEM -> isSystemDark

@@ -62,6 +62,7 @@ import de.haushaltsplaner.app.data.model.AnimationSpeed
 import de.haushaltsplaner.app.ui.components.DashboardCustomizeSheet
 import de.haushaltsplaner.app.ui.components.RecurringEditorSheet
 import de.haushaltsplaner.app.ui.components.TransactionEditorSheet
+import de.haushaltsplaner.app.ui.screens.AppSettingsScreen
 import de.haushaltsplaner.app.ui.screens.BackupExportScreen
 import de.haushaltsplaner.app.ui.screens.CategoriesScreen
 import de.haushaltsplaner.app.ui.screens.DashboardScreen
@@ -69,6 +70,7 @@ import de.haushaltsplaner.app.ui.screens.FuelSettingsScreen
 import de.haushaltsplaner.app.ui.screens.MoreScreen
 import de.haushaltsplaner.app.ui.screens.RecurringScreen
 import de.haushaltsplaner.app.ui.screens.StatisticsScreen
+import de.haushaltsplaner.app.ui.screens.ThemeSettingsScreen
 import de.haushaltsplaner.app.ui.screens.TransactionsScreen
 import kotlinx.coroutines.launch
 
@@ -79,6 +81,8 @@ sealed class AppRoute(val route: String, val label: String, val icon: ImageVecto
     data object More : AppRoute("more", "Mehr", Icons.Rounded.Menu)
     data object Categories : AppRoute("categories", "Kategorien")
     data object FuelSettings : AppRoute("fuel_settings", "Tanken & Fahrzeug")
+    data object ThemeSettings : AppRoute("theme_settings", "Design & Themes")
+    data object AppSettings : AppRoute("app_settings", "App-Einstellungen")
     data object Statistics : AppRoute("statistics", "Statistiken")
     data object Backup : AppRoute("backup", "Backup & Export")
 }
@@ -150,9 +154,12 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
             existing = editingTransaction,
             defaultMonth = selectedMonth,
             categories = categories,
+            autoFocusAmount = userPreferences.autoFocusAmountEnabled,
+            defaultTransactionType = userPreferences.defaultTransactionType,
             fuelTrackingEnabled = userPreferences.fuelTrackingEnabled,
             defaultFuelType = userPreferences.defaultFuelType,
             lastOdometerKm = latestOdometerKm,
+            currencySymbol = userPreferences.currency.symbol,
             onDismiss = { isTransactionSheetOpen = false },
             onSave = { tx ->
                 viewModel.saveTransaction(tx)
@@ -193,30 +200,37 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
     val swipeUpThresholdPx = remember(density) { with(density) { 36.dp.toPx() } }
-    val animMs = AnimationSpeed.FAST.durationMs
+    val animMs = userPreferences.animationSpeed.durationMs
+    val initialStartRoute = remember { userPreferences.startTab.route }
 
     val openNewTransaction: () -> Unit = {
         editingTransaction = null
         isTransactionSheetOpen = true
     }
 
-    val swipeUpModifier = Modifier.pointerInput(swipeUpThresholdPx) {
-        var dragY = 0f
-        var triggered = false
-        detectVerticalDragGestures(
-            onDragStart = {
-                dragY = 0f
-                triggered = false
-            },
-            onVerticalDrag = { _, dragAmount ->
-                dragY += dragAmount
-                if (!triggered && dragY < -swipeUpThresholdPx) {
-                    triggered = true
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    openNewTransaction()
+    val swipeUpModifier = if (userPreferences.swipeUpToAddEnabled) {
+        Modifier.pointerInput(swipeUpThresholdPx, userPreferences.hapticFeedbackEnabled) {
+            var dragY = 0f
+            var triggered = false
+            detectVerticalDragGestures(
+                onDragStart = {
+                    dragY = 0f
+                    triggered = false
+                },
+                onVerticalDrag = { _, dragAmount ->
+                    dragY += dragAmount
+                    if (!triggered && dragY < -swipeUpThresholdPx) {
+                        triggered = true
+                        if (userPreferences.hapticFeedbackEnabled) {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        }
+                        openNewTransaction()
+                    }
                 }
-            }
-        )
+            )
+        }
+    } else {
+        Modifier
     }
 
     val navigateTab: (String) -> Unit = { route ->
@@ -263,14 +277,16 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
                         .then(swipeUpModifier),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .padding(top = 6.dp)
-                            .width(28.dp)
-                            .height(3.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f))
-                    )
+                    if (userPreferences.swipeUpToAddEnabled) {
+                        Box(
+                            modifier = Modifier
+                                .padding(top = 6.dp)
+                                .width(28.dp)
+                                .height(3.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f))
+                        )
+                    }
                     NavigationBar(
                         containerColor = MaterialTheme.colorScheme.surfaceContainer,
                         tonalElevation = 0.dp
@@ -325,7 +341,7 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
         val hostModifier = if (showBottomBar) Modifier.padding(innerPadding) else Modifier
         NavHost(
             navController = navController,
-            startDestination = AppRoute.Dashboard.route,
+            startDestination = initialStartRoute,
             modifier = hostModifier,
             enterTransition = {
                 if (animMs == 0) EnterTransition.None else fadeIn(tween(animMs))
@@ -349,6 +365,8 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
                     trendPoints = trendPoints,
                     fuelAnalytics = fuelAnalytics,
                     vehicleName = userPreferences.vehicleName,
+                    recurringRules = recurringRules,
+                    compactListMode = userPreferences.compactListMode,
                     onPreviousMonth = viewModel::previousMonth,
                     onNextMonth = viewModel::nextMonth,
                     onJumpToCurrentMonth = viewModel::jumpToCurrentMonth,
@@ -366,6 +384,9 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
                     selectedMonth = selectedMonth,
                     transactions = monthTransactions,
                     categories = categories,
+                    compactListMode = userPreferences.compactListMode,
+                    showDailyTotals = userPreferences.showDailyTotals,
+                    confirmBeforeDelete = userPreferences.confirmBeforeDelete,
                     onPreviousMonth = viewModel::previousMonth,
                     onNextMonth = viewModel::nextMonth,
                     onJumpToCurrentMonth = viewModel::jumpToCurrentMonth,
@@ -389,15 +410,41 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
             composable(AppRoute.More.route) {
                 MoreScreen(
                     overallBudgetCents = overallBudgetCents,
-                    themeMode = userPreferences.themeMode,
-                    dashboardConfig = userPreferences.dashboardConfig,
-                    onSetThemeMode = viewModel::setThemeMode,
+                    preferences = userPreferences,
+                    onOpenThemeSettings = { navController.navigate(AppRoute.ThemeSettings.route) },
                     onOpenDashboardCustomize = { isDashboardCustomizeOpen = true },
                     onSetOverallBudget = viewModel::setOverallMonthlyBudget,
                     onOpenCategories = { navController.navigate(AppRoute.Categories.route) },
                     onOpenFuelSettings = { navController.navigate(AppRoute.FuelSettings.route) },
                     onOpenStatistics = { navController.navigate(AppRoute.Statistics.route) },
+                    onOpenAppSettings = { navController.navigate(AppRoute.AppSettings.route) },
                     onOpenBackup = { navController.navigate(AppRoute.Backup.route) }
+                )
+            }
+            composable(
+                route = AppRoute.ThemeSettings.route,
+                enterTransition = { subEnterTransition },
+                exitTransition = { subExitTransition },
+                popEnterTransition = { subPopEnterTransition },
+                popExitTransition = { subPopExitTransition }
+            ) {
+                ThemeSettingsScreen(
+                    preferences = userPreferences,
+                    onUpdatePreferences = viewModel::updatePreferences,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable(
+                route = AppRoute.AppSettings.route,
+                enterTransition = { subEnterTransition },
+                exitTransition = { subExitTransition },
+                popEnterTransition = { subPopEnterTransition },
+                popExitTransition = { subPopExitTransition }
+            ) {
+                AppSettingsScreen(
+                    preferences = userPreferences,
+                    onUpdatePreferences = viewModel::updatePreferences,
+                    onBack = { navController.popBackStack() }
                 )
             }
             composable(

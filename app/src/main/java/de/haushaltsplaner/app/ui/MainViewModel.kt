@@ -223,6 +223,10 @@ class MainViewModel(
         preferencesStore.setThemeMode(mode)
     }
 
+    fun updatePreferences(transform: (UserPreferences) -> UserPreferences) {
+        preferencesStore.update(transform)
+    }
+
     fun updateDashboardConfig(transform: (DashboardConfig) -> DashboardConfig) {
         preferencesStore.updateDashboardConfig(transform)
     }

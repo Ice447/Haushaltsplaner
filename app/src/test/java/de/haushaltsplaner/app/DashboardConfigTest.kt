@@ -14,10 +14,17 @@ class DashboardConfigTest {
         val config = DashboardConfig()
         assertEquals(DashboardWidget.entries, config.widgetOrder)
         assertTrue(DashboardWidget.TREND_MINI in config.hiddenWidgets)
+        assertTrue(DashboardWidget.UPCOMING_RECURRING in config.hiddenWidgets)
+        assertTrue(DashboardWidget.TOP_EXPENSES in config.hiddenWidgets)
         assertTrue(config.showRecurringSplit)
         assertTrue(config.showDonutChart)
+        assertTrue(config.showFuelConsumption)
+        assertTrue(config.showFuelCostPer100Km)
+        assertTrue(config.showOdometerGraph)
         assertEquals(5, config.recentCount)
         assertFalse(DashboardWidget.TREND_MINI in config.visibleWidgets())
+        assertTrue(DashboardWidget.FUEL_OVERVIEW in config.visibleWidgets())
+        assertTrue(DashboardWidget.SAVINGS_RATE in config.visibleWidgets())
     }
 
     @Test
@@ -28,12 +35,18 @@ class DashboardConfigTest {
                 DashboardWidget.SUMMARY,
                 DashboardWidget.TREND_MINI,
                 DashboardWidget.FUEL_OVERVIEW,
+                DashboardWidget.SAVINGS_RATE,
+                DashboardWidget.UPCOMING_RECURRING,
+                DashboardWidget.TOP_EXPENSES,
                 DashboardWidget.BUDGET,
                 DashboardWidget.CATEGORY_CHART
             ),
             hiddenWidgets = setOf(DashboardWidget.BUDGET),
             showRecurringSplit = false,
             showDonutChart = false,
+            showFuelConsumption = false,
+            showFuelCostPer100Km = true,
+            showOdometerGraph = false,
             recentCount = 10
         )
 

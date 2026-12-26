@@ -39,14 +39,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.haushaltsplaner.app.data.DashboardConfig
+import de.haushaltsplaner.app.data.db.RecurringRuleWithCategory
 import de.haushaltsplaner.app.data.db.TransactionWithCategory
 import de.haushaltsplaner.app.data.model.DashboardWidget
+import de.haushaltsplaner.app.domain.BudgetCalculator
+import de.haushaltsplaner.app.domain.DateFormatter
 import de.haushaltsplaner.app.domain.FuelAnalytics
 import de.haushaltsplaner.app.domain.MoneyFormatter
 import de.haushaltsplaner.app.domain.MonthlySummary
 import de.haushaltsplaner.app.domain.MonthlyTrendPoint
+import de.haushaltsplaner.app.domain.SavingsMetrics
+import de.haushaltsplaner.app.domain.UpcomingRecurringItem
 import de.haushaltsplaner.app.ui.components.BudgetProgressBar
 import de.haushaltsplaner.app.ui.components.CategoryDonutChart
+import de.haushaltsplaner.app.ui.components.CategoryIconBadge
 import de.haushaltsplaner.app.ui.components.CategoryIcons
 import de.haushaltsplaner.app.ui.components.FuelOverviewCard
 import de.haushaltsplaner.app.ui.components.MonthSelector
@@ -66,6 +72,8 @@ fun DashboardScreen(
     trendPoints: List<MonthlyTrendPoint>,
     fuelAnalytics: FuelAnalytics,
     vehicleName: String,
+    recurringRules: List<RecurringRuleWithCategory> = emptyList(),
+    compactListMode: Boolean = false,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
     onJumpToCurrentMonth: () -> Unit,
@@ -146,6 +154,9 @@ fun DashboardScreen(
                         summary = summary,
                         onSetBudgetClick = onSetBudgetClick
                     )
+                    DashboardWidget.SAVINGS_RATE -> SavingsRateCard(
+                        metrics = BudgetCalculator.computeSavingsMetrics(summary, selectedMonth)
+                    )
                     DashboardWidget.CATEGORY_CHART -> CategoryBreakdownCard(
                         summary = summary,
                         showDonutChart = dashboardConfig.showDonutChart
@@ -158,8 +169,17 @@ fun DashboardScreen(
                         showCostPer100Km = dashboardConfig.showFuelCostPer100Km,
                         showOdometerGraph = dashboardConfig.showOdometerGraph
                     )
+                    DashboardWidget.UPCOMING_RECURRING -> UpcomingRecurringCard(
+                        items = BudgetCalculator.computeUpcomingRecurring(recurringRules, selectedMonth)
+                    )
+                    DashboardWidget.TOP_EXPENSES -> TopExpensesCard(
+                        items = BudgetCalculator.computeTopExpenses(recentTransactions, limit = 4),
+                        compact = compactListMode,
+                        onTransactionClick = onTransactionClick
+                    )
                     DashboardWidget.RECENT_TRANSACTIONS -> RecentTransactionsCard(
                         transactions = recentTransactions.take(dashboardConfig.recentCount),
+                        compact = compactListMode,
                         onTransactionClick = onTransactionClick,
                         onShowAllClick = onShowAllTransactions
                     )
@@ -479,6 +499,7 @@ private fun TrendMiniCard(trendPoints: List<MonthlyTrendPoint>) {
 @Composable
 private fun RecentTransactionsCard(
     transactions: List<TransactionWithCategory>,
+    compact: Boolean = false,
     onTransactionClick: (TransactionWithCategory) -> Unit,
     onShowAllClick: () -> Unit
 ) {
@@ -524,9 +545,203 @@ private fun RecentTransactionsCard(
                     TransactionRow(
                         item = item,
                         showDate = true,
+                        compact = compact,
                         onClick = { onTransactionClick(item) }
                     )
                     if (index < transactions.lastIndex) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SavingsRateCard(metrics: SavingsMetrics) {
+    val semantic = LocalAppSemanticColors.current
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Text(
+                text = "Sparquote & Tagesschnitt",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    modifier = Modifier.weight(1f),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            text = "Sparquote",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        val rate = metrics.savingsRatePercent
+                        Text(
+                            text = if (rate != null) "${rate.roundToInt()} %" else "–",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = when {
+                                rate == null -> MaterialTheme.colorScheme.onSurface
+                                rate >= 0f -> semantic.income
+                                else -> semantic.expense
+                            }
+                        )
+                    }
+                }
+                Surface(
+                    modifier = Modifier.weight(1f),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            text = "Ø variabel / Tag",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = MoneyFormatter.formatCents(metrics.dailyAverageExpenseCents),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = "Monatsprognose: ${MoneyFormatter.formatCents(metrics.projectedMonthExpenseCents)} (Tag ${metrics.elapsedDays} von ${metrics.totalDaysInMonth})",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun UpcomingRecurringCard(items: List<UpcomingRecurringItem>) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Anstehende Fixkosten",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (items.isNotEmpty()) {
+                    Text(
+                        text = MoneyFormatter.formatCents(items.sumOf { it.ruleWithCategory.rule.amountCents }),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            if (items.isEmpty()) {
+                Text(
+                    text = "Keine weiteren Fixkosten mehr offen in diesem Monat.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items.take(5).forEach { entry ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CategoryIconBadge(category = entry.ruleWithCategory.category, sizeDp = 34)
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = entry.ruleWithCategory.rule.title,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "Fällig am ${DateFormatter.formatDate(entry.dueDate)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Text(
+                                text = MoneyFormatter.formatCents(entry.ruleWithCategory.rule.amountCents),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopExpensesCard(
+    items: List<TransactionWithCategory>,
+    compact: Boolean,
+    onTransactionClick: (TransactionWithCategory) -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)) {
+            Text(
+                text = "Größte Ausgaben",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+            )
+            if (items.isEmpty()) {
+                Text(
+                    text = "Noch keine Ausgaben in diesem Monat.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)
+                )
+            } else {
+                items.forEachIndexed { index, item ->
+                    TransactionRow(
+                        item = item,
+                        showDate = true,
+                        compact = compact,
+                        onClick = { onTransactionClick(item) }
+                    )
+                    if (index < items.lastIndex) {
                         HorizontalDivider(
                             modifier = Modifier.padding(horizontal = 16.dp),
                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)

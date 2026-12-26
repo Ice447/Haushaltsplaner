@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -26,6 +27,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.ui.graphics.Color
@@ -58,11 +60,41 @@ fun TransactionsScreen(
     onJumpToCurrentMonth: () -> Unit,
     onTransactionClick: (TransactionWithCategory) -> Unit,
     onDeleteTransaction: (TransactionWithCategory) -> Unit,
+    compactListMode: Boolean = false,
+    showDailyTotals: Boolean = true,
+    confirmBeforeDelete: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var typeFilter by remember { mutableStateOf<TransactionType?>(null) }
     var categoryFilterId by remember { mutableStateOf<Long?>(null) }
+    var pendingDelete by remember { mutableStateOf<TransactionWithCategory?>(null) }
+
+    if (pendingDelete != null) {
+        val target = pendingDelete!!
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Buchung löschen?") },
+            text = {
+                Text("„${target.transaction.title.ifBlank { target.category.name }}“ (${MoneyFormatter.formatCents(target.transaction.amountCents)}) wird entfernt.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingDelete = null
+                        onDeleteTransaction(target)
+                    }
+                ) {
+                    Text("Löschen", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) {
+                    Text("Abbrechen")
+                }
+            }
+        )
+    }
 
     val filtered = remember(transactions, searchQuery, typeFilter, categoryFilterId) {
         val q = searchQuery.trim().lowercase()
@@ -231,12 +263,14 @@ fun TransactionsScreen(
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Text(
-                                text = MoneyFormatter.formatSignedCents(dayNet),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (dayNet >= 0) LocalAppSemanticColors.current.income else LocalAppSemanticColors.current.expense
-                            )
+                            if (showDailyTotals) {
+                                Text(
+                                    text = MoneyFormatter.formatSignedCents(dayNet),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (dayNet >= 0) LocalAppSemanticColors.current.income else LocalAppSemanticColors.current.expense
+                                )
+                            }
                         }
                         Card(
                             modifier = Modifier.fillMaxWidth(),
@@ -247,8 +281,15 @@ fun TransactionsScreen(
                             dayItems.forEachIndexed { index, item ->
                                 TransactionRow(
                                     item = item,
+                                    compact = compactListMode,
                                     onClick = { onTransactionClick(item) },
-                                    onDelete = { onDeleteTransaction(item) }
+                                    onDelete = {
+                                        if (confirmBeforeDelete) {
+                                            pendingDelete = item
+                                        } else {
+                                            onDeleteTransaction(item)
+                                        }
+                                    }
                                 )
                                 if (index < dayItems.lastIndex) {
                                     HorizontalDivider(

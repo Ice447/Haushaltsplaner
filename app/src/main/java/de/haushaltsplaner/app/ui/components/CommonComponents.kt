@@ -142,6 +142,7 @@ fun TransactionRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     showDate: Boolean = false,
+    compact: Boolean = false,
     onDelete: (() -> Unit)? = null
 ) {
     val tx = item.transaction
@@ -160,10 +161,10 @@ fun TransactionRow(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = if (compact) 7.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        CategoryIconBadge(category = cat)
+        CategoryIconBadge(category = cat, sizeDp = if (compact) 34 else 42)
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
