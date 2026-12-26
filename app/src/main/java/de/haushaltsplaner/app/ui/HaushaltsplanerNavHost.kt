@@ -119,7 +119,6 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
     val trendPoints by viewModel.trendPoints.collectAsStateWithLifecycle()
     val yearExpenseBreakdown by viewModel.yearExpenseBreakdown.collectAsStateWithLifecycle()
     val fuelAnalytics by viewModel.fuelAnalytics.collectAsStateWithLifecycle()
-    val latestOdometerKm by viewModel.latestOdometerKm.collectAsStateWithLifecycle()
 
     var editingTransaction by remember { mutableStateOf<TransactionEntity?>(null) }
     var isTransactionSheetOpen by remember { mutableStateOf(false) }
@@ -160,7 +159,6 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
             defaultTransactionType = userPreferences.defaultTransactionType,
             fuelTrackingEnabled = userPreferences.fuelTrackingEnabled,
             defaultFuelType = userPreferences.defaultFuelType,
-            lastOdometerKm = latestOdometerKm,
             currencySymbol = userPreferences.currency.symbol,
             onDismiss = { isTransactionSheetOpen = false },
             onSave = { tx ->

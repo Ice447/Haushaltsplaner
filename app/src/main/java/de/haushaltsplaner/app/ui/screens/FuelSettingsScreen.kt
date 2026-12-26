@@ -114,7 +114,9 @@ fun FuelSettingsScreen(
                             } else {
                                 buildString {
                                     append("${fuelAnalytics.entryCount} Tankvorgänge")
-                                    fuelAnalytics.latestOdometerKm?.let { append(" · ${FuelCalculator.formatKm(it)}") }
+                                    if (fuelAnalytics.totalTrackedKm > 0) {
+                                        append(" · ${FuelCalculator.formatKm(fuelAnalytics.totalTrackedKm)}")
+                                    }
                                     fuelAnalytics.averageConsumptionPer100Km?.let {
                                         append(" · Ø ${FuelCalculator.formatConsumption(it, fuelAnalytics.primaryUnit)}")
                                     }
@@ -244,8 +246,8 @@ fun FuelSettingsScreen(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
                     )
                     FuelToggleRow(
-                        title = "Kilometer-Graph anzeigen",
-                        subtitle = "Verlauf des Kilometerstands & Umschaltung",
+                        title = "Strecke- & Verbrauchs-Graph",
+                        subtitle = "Verlauf von Strecke, Verbrauch & €/100 km",
                         checked = config.showOdometerGraph,
                         onCheckedChange = { checked ->
                             onUpdateDashboardConfig { it.copy(showOdometerGraph = checked) }

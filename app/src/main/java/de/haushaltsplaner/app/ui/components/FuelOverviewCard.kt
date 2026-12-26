@@ -7,15 +7,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.LocalGasStation
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -24,7 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,6 +30,7 @@ import de.haushaltsplaner.app.domain.FuelAnalytics
 import de.haushaltsplaner.app.domain.FuelCalculator
 import de.haushaltsplaner.app.domain.MoneyFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 fun FuelOverviewCard(
@@ -45,7 +42,7 @@ fun FuelOverviewCard(
     onHeaderClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    var chartMode by remember { mutableIntStateOf(0) } // 0 = km, 1 = Verbrauch, 2 = €/100 km
+    var chartMode by remember { mutableIntStateOf(0) } // 0 = Strecke, 1 = Verbrauch, 2 = €/100 km
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -54,14 +51,14 @@ fun FuelOverviewCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            val subtitle = analytics.latestOdometerKm?.let { latest ->
-                buildString {
-                    append("Stand: ${FuelCalculator.formatKm(latest)}")
-                    analytics.averagePricePerUnitCents?.let {
-                        append(" · Ø ${MoneyFormatter.formatCents(it)}/${analytics.primaryUnit}")
-                    }
-                }
-            }
+            val subtitle = if (analytics.entryCount > 0) {
+                buildList {
+                    if (analytics.totalTrackedKm > 0) add("Erfasst: ${FuelCalculator.formatKm(analytics.totalTrackedKm)}")
+                    analytics.averageTripKm?.let { add("Ø ${FuelCalculator.formatKm(it)}/Tank") }
+                    analytics.averagePricePerUnitCents?.let { add("Ø ${MoneyFormatter.formatCents(it)}/${analytics.primaryUnit}") }
+                }.joinToString(" · ").ifBlank { null }
+            } else null
+
             DashboardCardHeader(
                 title = vehicleName.ifBlank { "Tanken & Verbrauch" },
                 subtitle = subtitle,
@@ -72,7 +69,7 @@ fun FuelOverviewCard(
             if (analytics.entryCount == 0) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Noch keine Tankbuchungen vorhanden. Wähle beim Eintragen die Kategorie „Tanken“, um Verbrauch, Kosten/100 km und Kilometerstand automatisch zu verfolgen.",
+                    text = "Noch keine Tankbuchungen vorhanden. Wähle beim Eintragen die Kategorie „Tanken“, um Verbrauch, Kosten/100 km und gefahrene Strecke automatisch zu verfolgen.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -149,32 +146,23 @@ fun FuelOverviewCard(
                     )
                 }
 
-                if (analytics.detectedGapCount > 0) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    val gapWord = if (analytics.detectedGapCount == 1) "Lücke" else "Lücken"
-                    Text(
-                        text = "${analytics.detectedGapCount} $gapWord im Kilometerstand automatisch erkannt & für Ø ignoriert.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
                 if (analytics.averageConsumptionPer100Km == null && (showConsumption || showCostPer100Km)) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Trage die gefahrene Strecke oder mindestens 2 Tankvorgänge mit Kilometerstand ein (auch Teilbetankungen).",
+                        text = "Trage Menge und gefahrene Kilometer ein, um Verbrauch & Kosten/100 km zu berechnen.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
-                if (showOdometerGraph && (analytics.odometerPoints.isNotEmpty() || analytics.intervalPoints.isNotEmpty())) {
+                if (showOdometerGraph && (analytics.tripPoints.isNotEmpty() || analytics.intervalPoints.isNotEmpty())) {
                     Spacer(modifier = Modifier.height(14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
                             selected = chartMode == 0,
                             onClick = { chartMode = 0 },
-                            label = { Text("Kilometer") }
+                            enabled = analytics.tripPoints.isNotEmpty(),
+                            label = { Text("Strecke (km)") }
                         )
                         FilterChip(
                             selected = chartMode == 1,
@@ -193,31 +181,33 @@ fun FuelOverviewCard(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     when (chartMode) {
-                        0 -> if (analytics.odometerPoints.isNotEmpty()) {
+                        0 -> if (analytics.tripPoints.isNotEmpty()) {
                             MetricLineChart(
-                                points = analytics.odometerPoints.mapIndexed { idx, pt ->
-                                    val prevOdo = analytics.odometerPoints.getOrNull(idx - 1)?.odometerKm
-                                    val deltaText = if (prevOdo != null && pt.odometerKm > prevOdo) {
-                                        "+${FuelCalculator.formatKm(pt.odometerKm - prevOdo)}"
-                                    } else null
-                                    val detail = listOfNotNull(deltaText, pt.fuelType?.label)
-                                        .joinToString(" · ")
-                                        .ifBlank { null }
+                                points = analytics.tripPoints.map { pt ->
+                                    val detail = buildList {
+                                        pt.quantityLiters?.let {
+                                            add(String.format(Locale.GERMANY, "%.2f %s", it, pt.fuelType?.unit ?: analytics.primaryUnit))
+                                        }
+                                        pt.consumptionPer100Km?.let {
+                                            add(FuelCalculator.formatConsumption(it, pt.fuelType?.unit ?: analytics.primaryUnit))
+                                        }
+                                        pt.fuelType?.label?.let { add(it) }
+                                    }.joinToString(" · ").ifBlank { null }
                                     LineChartPoint(
-                                        value = pt.odometerKm.toFloat(),
+                                        value = pt.tripKm.toFloat(),
                                         label = DateFormatter.formatDate(pt.dateEpochDay),
                                         detail = detail
                                     )
                                 },
                                 lineColor = MaterialTheme.colorScheme.primary,
-                                valueFormatter = { v -> FuelCalculator.formatKm(v.toInt()) }
+                                valueFormatter = { v -> FuelCalculator.formatKm(v.roundToInt()) }
                             )
                         }
                         1 -> if (analytics.intervalPoints.isNotEmpty()) {
                             MetricLineChart(
                                 points = analytics.intervalPoints.map { pt ->
                                     val detail = buildList {
-                                        add(FuelCalculator.formatKm(pt.distanceKm))
+                                        add(FuelCalculator.formatKm(pt.distanceKm.roundToInt()))
                                         add("${MoneyFormatter.formatCents(pt.costPer100KmCents)}/100 km")
                                         pt.pricePerUnitCents?.let {
                                             add("${MoneyFormatter.formatCents(it)}/${pt.unit}")
@@ -239,7 +229,7 @@ fun FuelOverviewCard(
                             MetricLineChart(
                                 points = analytics.intervalPoints.map { pt ->
                                     val detail = buildList {
-                                        add(FuelCalculator.formatKm(pt.distanceKm))
+                                        add(FuelCalculator.formatKm(pt.distanceKm.roundToInt()))
                                         add(FuelCalculator.formatConsumption(pt.consumptionPer100Km, pt.unit))
                                         pt.pricePerUnitCents?.let {
                                             add("${MoneyFormatter.formatCents(it)}/${pt.unit}")

@@ -302,12 +302,12 @@ fun DashboardCustomizeSheet(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Kilometer-Graph anzeigen",
+                                    text = "Strecke- & Verbrauchs-Graph",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Medium
                                 )
                                 Text(
-                                    text = "Verlauf von km, Verbrauch & €/100 km",
+                                    text = "Verlauf von Strecke, Verbrauch & €/100 km",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

@@ -81,7 +81,6 @@ fun TransactionEditorSheet(
     defaultTransactionType: TransactionType = TransactionType.EXPENSE,
     fuelTrackingEnabled: Boolean = true,
     defaultFuelType: FuelType = FuelType.SUPER_E10,
-    lastOdometerKm: Int? = null,
     currencySymbol: String = "€",
     onDismiss: () -> Unit,
     onSave: (TransactionEntity) -> Unit,
@@ -119,17 +118,11 @@ fun TransactionEditorSheet(
     var fuelQuantityText by remember(existing) {
         mutableStateOf(existing?.fuelQuantityHundredths?.let { FuelCalculator.formatInputHundredths(it) } ?: "")
     }
-    var odometerText by remember(existing) {
-        mutableStateOf(existing?.odometerKm?.toString() ?: "")
-    }
     var tripDistanceText by remember(existing) {
         mutableStateOf(existing?.tripDistanceTenthsKm?.let { FuelCalculator.formatTripInputTenths(it) } ?: "")
     }
     var isFullTank by remember(existing) {
         mutableStateOf(existing?.isFullTank ?: true)
-    }
-    var missedPreviousRefuel by remember(existing) {
-        mutableStateOf(existing?.missedPreviousRefuel ?: false)
     }
 
     val availableCategories = remember(categories, type, existing) {
@@ -143,7 +136,7 @@ fun TransactionEditorSheet(
     }
     val hasExistingFuelData = existing != null && (
         existing.fuelType != null || existing.fuelQuantityHundredths != null ||
-            existing.odometerKm != null || existing.tripDistanceTenthsKm != null
+            existing.tripDistanceTenthsKm != null
         )
     val showFuelSection = (fuelTrackingEnabled && selectedCategory?.isFuelCategory == true) || hasExistingFuelData
 
@@ -372,17 +365,13 @@ fun TransactionEditorSheet(
                                     modifier = Modifier.weight(1f)
                                 )
                                 OutlinedTextField(
-                                    value = odometerText,
-                                    onValueChange = { raw ->
-                                        odometerText = raw.filter { it.isDigit() }.take(7)
-                                    },
-                                    label = { Text("Kilometerstand") },
-                                    placeholder = {
-                                        Text(lastOdometerKm?.let { "Zuletzt $it" } ?: "z. B. 124500")
-                                    },
+                                    value = tripDistanceText,
+                                    onValueChange = { tripDistanceText = it },
+                                    label = { Text("Gefahrene km") },
+                                    placeholder = { Text("z. B. 500") },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(
-                                        keyboardType = KeyboardType.Number,
+                                        keyboardType = KeyboardType.Decimal,
                                         imeAction = ImeAction.Next
                                     ),
                                     suffix = { Text("km") },
@@ -392,52 +381,20 @@ fun TransactionEditorSheet(
 
                             val parsedAmount = MoneyFormatter.parseEuroToCents(amountText)
                             val parsedQty = FuelCalculator.parseDecimalToHundredths(fuelQuantityText)
-                            val parsedOdo = odometerText.toIntOrNull()
                             val parsedTripTenths = FuelCalculator.parseTripKmToTenths(tripDistanceText)
-                            val autoDeltaKm = if (!missedPreviousRefuel && parsedOdo != null && lastOdometerKm != null && parsedOdo > lastOdometerKm) {
-                                parsedOdo - lastOdometerKm
-                            } else null
-
-                            OutlinedTextField(
-                                value = tripDistanceText,
-                                onValueChange = { tripDistanceText = it },
-                                label = { Text("Gefahrene km (Trip)") },
-                                placeholder = {
-                                    Text(
-                                        when {
-                                            autoDeltaKm != null -> "Auto: ${FuelCalculator.formatKm(autoDeltaKm)}"
-                                            else -> "z. B. 500"
-                                        }
-                                    )
-                                },
-                                supportingText = {
-                                    Text("Tageskilometer mit diesem Tank – genau auch bei Lücken")
-                                },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(
-                                    keyboardType = KeyboardType.Decimal,
-                                    imeAction = ImeAction.Next
-                                ),
-                                suffix = { Text("km") },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-
-                            val effectiveDistanceKm = parsedTripTenths?.let { it / 10.0 } ?: autoDeltaKm?.toDouble()
+                            val tripKmDouble = parsedTripTenths?.let { it / 10.0 }
                             val infoParts = buildList {
                                 if (parsedAmount != null && parsedQty != null && parsedQty > 0L) {
                                     val unitPriceCents = (parsedAmount.toDouble() / (parsedQty / 100.0)).roundToLong()
                                     add("${MoneyFormatter.formatCents(unitPriceCents)}/${fuelType.unit}")
                                 }
-                                if (effectiveDistanceKm != null && effectiveDistanceKm > 0.0 && parsedQty != null && parsedQty > 0L) {
-                                    val cons = ((parsedQty / 100.0) / effectiveDistanceKm) * 100.0
-                                    if (cons in FuelCalculator.plausibleConsumptionRange(fuelType)) {
-                                        add("≈ ${FuelCalculator.formatConsumption(cons, fuelType.unit)}")
-                                    }
-                                } else if (autoDeltaKm != null) {
-                                    add("+${FuelCalculator.formatKm(autoDeltaKm)} seit letztem Tanken")
+                                if (tripKmDouble != null && tripKmDouble > 0.0 && parsedQty != null && parsedQty > 0L) {
+                                    val cons = ((parsedQty / 100.0) / tripKmDouble) * 100.0
+                                    add(FuelCalculator.formatConsumption(cons, fuelType.unit))
                                 }
-                                if (parsedOdo == null && parsedTripTenths != null && lastOdometerKm != null && !missedPreviousRefuel) {
-                                    add("→ ca. ${FuelCalculator.formatKm(lastOdometerKm + (parsedTripTenths / 10))}")
+                                if (parsedAmount != null && tripKmDouble != null && tripKmDouble > 0.0) {
+                                    val costPer100 = ((parsedAmount.toDouble() / tripKmDouble) * 100.0).roundToLong()
+                                    add("${MoneyFormatter.formatCents(costPer100)}/100 km")
                                 }
                             }
                             if (infoParts.isNotEmpty()) {
@@ -460,28 +417,6 @@ fun TransactionEditorSheet(
                                 Switch(
                                     checked = isFullTank,
                                     onCheckedChange = { isFullTank = it }
-                                )
-                            }
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "Tankvorgang davor vergessen (Lücke)",
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
-                                    Text(
-                                        text = "Startet Verbrauchsberechnung ab hier neu",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Switch(
-                                    checked = missedPreviousRefuel,
-                                    onCheckedChange = { missedPreviousRefuel = it }
                                 )
                             }
                         }
@@ -561,13 +496,10 @@ fun TransactionEditorSheet(
                             val savedFuelQty = if (showFuelSection) {
                                 FuelCalculator.parseDecimalToHundredths(fuelQuantityText)
                             } else null
-                            val savedOdometer = if (showFuelSection) {
-                                odometerText.toIntOrNull()?.takeIf { it > 0 }
-                            } else null
                             val savedTripTenths = if (showFuelSection) {
                                 FuelCalculator.parseTripKmToTenths(tripDistanceText)
                             } else null
-                            val savedFuelType = if (showFuelSection && (savedFuelQty != null || savedOdometer != null || savedTripTenths != null)) {
+                            val savedFuelType = if (showFuelSection && (savedFuelQty != null || savedTripTenths != null)) {
                                 fuelType
                             } else null
 
@@ -587,10 +519,10 @@ fun TransactionEditorSheet(
                                     (existing.recurringRuleId != null || existing.isManuallyEdited),
                                 fuelType = savedFuelType,
                                 fuelQuantityHundredths = savedFuelQty,
-                                odometerKm = savedOdometer,
+                                odometerKm = null,
                                 isFullTank = if (showFuelSection) isFullTank else true,
                                 tripDistanceTenthsKm = savedTripTenths,
-                                missedPreviousRefuel = if (showFuelSection) missedPreviousRefuel else false
+                                missedPreviousRefuel = false
                             )
                             onSave(saved)
                         },

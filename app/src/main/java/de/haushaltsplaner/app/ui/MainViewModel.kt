@@ -109,10 +109,6 @@ class MainViewModel(
         .map { items -> FuelCalculator.compute(items.map { it.transaction }) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FuelAnalytics())
 
-    val latestOdometerKm: StateFlow<Int?> = fuelAnalytics
-        .map { it.latestOdometerKm }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
     init {
         viewModelScope.launch {
             repository.seedDefaultCategoriesIfNeeded()
