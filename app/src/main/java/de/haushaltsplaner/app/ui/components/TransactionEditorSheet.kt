@@ -260,7 +260,7 @@ fun TransactionEditorSheet(
                         amountText = it
                         showAmountError = false
                     },
-                    label = { Text("Betrag (€)") },
+                    label = { Text("Betrag ($currencySymbol)") },
                     placeholder = { Text("z. B. 49,90") },
                     singleLine = true,
                     isError = showAmountError,

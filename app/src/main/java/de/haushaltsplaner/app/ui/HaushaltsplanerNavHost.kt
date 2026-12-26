@@ -58,7 +58,6 @@ import androidx.navigation.compose.rememberNavController
 import de.haushaltsplaner.app.data.backup.BackupManager
 import de.haushaltsplaner.app.data.db.RecurringRuleEntity
 import de.haushaltsplaner.app.data.db.TransactionEntity
-import de.haushaltsplaner.app.data.model.AnimationSpeed
 import de.haushaltsplaner.app.ui.components.DashboardCustomizeSheet
 import de.haushaltsplaner.app.ui.components.OverallBudgetDialog
 import de.haushaltsplaner.app.ui.components.RecurringEditorSheet
@@ -129,7 +128,16 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
     var isDashboardCustomizeOpen by remember { mutableStateOf(false) }
     var isBudgetDialogOpen by remember { mutableStateOf(false) }
 
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val swipeUpThresholdPx = remember(density) { with(density) { 36.dp.toPx() } }
+    val animMs = userPreferences.animationSpeed.durationMs
+    val initialStartRoute = remember { userPreferences.startTab.route }
+
     val deleteWithUndo: (TransactionEntity) -> Unit = { tx ->
+        if (userPreferences.hapticFeedbackEnabled) {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
         viewModel.deleteTransaction(tx) { deleted ->
             scope.launch {
                 snackbarHostState.currentSnackbarData?.dismiss()
@@ -162,6 +170,9 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
             currencySymbol = userPreferences.currency.symbol,
             onDismiss = { isTransactionSheetOpen = false },
             onSave = { tx ->
+                if (userPreferences.hapticFeedbackEnabled) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
                 viewModel.saveTransaction(tx)
                 isTransactionSheetOpen = false
             },
@@ -176,12 +187,19 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
         RecurringEditorSheet(
             existing = editingRecurring,
             categories = categories,
+            currencySymbol = userPreferences.currency.symbol,
             onDismiss = { isRecurringSheetOpen = false },
             onSave = { rule ->
+                if (userPreferences.hapticFeedbackEnabled) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
                 viewModel.saveRecurringRule(rule)
                 isRecurringSheetOpen = false
             },
             onDelete = { id ->
+                if (userPreferences.hapticFeedbackEnabled) {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                }
                 viewModel.deleteRecurringRule(id)
                 isRecurringSheetOpen = false
             }
@@ -208,12 +226,6 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
             }
         )
     }
-
-    val haptic = LocalHapticFeedback.current
-    val density = LocalDensity.current
-    val swipeUpThresholdPx = remember(density) { with(density) { 36.dp.toPx() } }
-    val animMs = userPreferences.animationSpeed.durationMs
-    val initialStartRoute = remember { userPreferences.startTab.route }
 
     val openNewTransaction: () -> Unit = {
         editingTransaction = null
@@ -491,6 +503,7 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
             ) {
                 CategoriesScreen(
                     categories = categories,
+                    currencySymbol = userPreferences.currency.symbol,
                     onBack = { navController.popBackStack() },
                     onSaveCategory = viewModel::saveCategory,
                     onSetArchived = viewModel::setCategoryArchived

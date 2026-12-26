@@ -48,7 +48,8 @@ class MainActivity : ComponentActivity() {
                 darkTheme = isDarkTheme,
                 dynamicColor = userPreferences.dynamicColor,
                 colorPalette = userPreferences.colorPalette,
-                amoledDark = userPreferences.amoledDark
+                amoledDark = userPreferences.amoledDark,
+                currency = userPreferences.currency
             ) {
                 HaushaltsplanerNavHost(viewModel = mainViewModel)
             }

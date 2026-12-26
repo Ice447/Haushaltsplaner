@@ -7,14 +7,22 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
+/**
+ * Formats and parses monetary values stored as integer cents to avoid floating-point rounding drift.
+ */
 object MoneyFormatter {
     @Volatile
     var activeCurrency: AppCurrency = AppCurrency.EUR
 
     private val germanSymbols = DecimalFormatSymbols(Locale.GERMANY)
 
+    // DecimalFormat is not thread-safe; reuse one instance per thread instead of allocating per call.
+    private val decimalFormatter: ThreadLocal<DecimalFormat> = ThreadLocal.withInitial {
+        DecimalFormat("#,##0.00", germanSymbols)
+    }
+
     private fun formatRaw(cents: Long): String {
-        val formatter = DecimalFormat("#,##0.00", germanSymbols)
+        val formatter = decimalFormatter.get() ?: DecimalFormat("#,##0.00", germanSymbols)
         val formattedNumber = formatter.format(cents / 100.0)
         return "$formattedNumber\u00A0${activeCurrency.symbol}"
     }
@@ -38,7 +46,7 @@ object MoneyFormatter {
     }
 
     /**
-     * Parses German and standard euro inputs such as:
+     * Parses German and standard currency inputs such as:
      * "12,50", "12.50", "1.234,56", "12", " 49,90 € " -> positive cents or null if invalid/<= 0.
      */
     fun parseEuroToCents(raw: String): Long? {

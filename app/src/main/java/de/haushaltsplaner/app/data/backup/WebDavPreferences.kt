@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.core.content.edit
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -47,25 +48,25 @@ class WebDavPreferencesStore(context: Context) {
 
     fun save(config: WebDavConfig) {
         val encryptedPassword = if (config.password.isEmpty()) "" else encrypt(config.password)
-        val editor = prefs.edit()
-            .putString(KEY_SERVER_URL, config.serverUrl.trim())
-            .putString(KEY_REMOTE_FOLDER, config.remoteFolder.trim())
-            .putString(KEY_USERNAME, config.username.trim())
-            .putString(KEY_PASSWORD_ENC, encryptedPassword)
-        if (config.lastBackupEpochMillis != null) {
-            editor.putLong(KEY_LAST_BACKUP_MILLIS, config.lastBackupEpochMillis)
+        prefs.edit {
+            putString(KEY_SERVER_URL, config.serverUrl.trim())
+            putString(KEY_REMOTE_FOLDER, config.remoteFolder.trim())
+            putString(KEY_USERNAME, config.username.trim())
+            putString(KEY_PASSWORD_ENC, encryptedPassword)
+            if (config.lastBackupEpochMillis != null) {
+                putLong(KEY_LAST_BACKUP_MILLIS, config.lastBackupEpochMillis)
+            }
+            if (config.lastBackupFileName != null) {
+                putString(KEY_LAST_BACKUP_FILE, config.lastBackupFileName)
+            }
         }
-        if (config.lastBackupFileName != null) {
-            editor.putString(KEY_LAST_BACKUP_FILE, config.lastBackupFileName)
-        }
-        editor.apply()
     }
 
     fun markBackupSuccess(fileName: String, epochMillis: Long = System.currentTimeMillis()) {
-        prefs.edit()
-            .putLong(KEY_LAST_BACKUP_MILLIS, epochMillis)
-            .putString(KEY_LAST_BACKUP_FILE, fileName)
-            .apply()
+        prefs.edit {
+            putLong(KEY_LAST_BACKUP_MILLIS, epochMillis)
+            putString(KEY_LAST_BACKUP_FILE, fileName)
+        }
     }
 
     private fun getOrCreateKey(): SecretKey {

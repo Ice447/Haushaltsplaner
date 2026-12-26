@@ -150,9 +150,6 @@ interface TransactionDao {
     )
     fun observeFuelTransactions(): Flow<List<TransactionWithCategory>>
 
-    @Query("SELECT MAX(odometerKm) FROM transactions WHERE isSkipped = 0 AND odometerKm IS NOT NULL")
-    suspend fun getLatestOdometerKm(): Int?
-
     @Query("SELECT occurrenceKey FROM transactions WHERE yearMonth = :yearMonth AND occurrenceKey IS NOT NULL")
     suspend fun getOccurrenceKeysForMonth(yearMonth: String): List<String>
 

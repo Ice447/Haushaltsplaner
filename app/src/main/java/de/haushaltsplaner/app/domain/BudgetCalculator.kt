@@ -52,6 +52,9 @@ data class UpcomingRecurringItem(
     val dueDate: LocalDate
 )
 
+/**
+ * Pure aggregation functions for monthly summaries, category shares, trends, savings rate, and upcoming fixed costs.
+ */
 object BudgetCalculator {
     fun computeMonthlySummary(
         transactions: List<TransactionWithCategory>,
@@ -60,7 +63,6 @@ object BudgetCalculator {
         var totalIncome = 0L
         var totalExpense = 0L
         var recurringExpense = 0L
-        val expenseMap = linkedMapOf<Long, Pair<CategoryEntity, Long>>()
 
         for (item in transactions) {
             val tx = item.transaction
@@ -72,8 +74,6 @@ object BudgetCalculator {
                     if (tx.recurringRuleId != null) {
                         recurringExpense += tx.amountCents
                     }
-                    val existing = expenseMap[item.category.id]
-                    expenseMap[item.category.id] = item.category to ((existing?.second ?: 0L) + tx.amountCents)
                 }
             }
         }
@@ -162,6 +162,9 @@ object BudgetCalculator {
         }
     }
 
+    /**
+     * Computes savings rate, average daily variable spending, and a simple month-end expense projection.
+     */
     fun computeSavingsMetrics(
         summary: MonthlySummary,
         selectedMonth: YearMonth,
@@ -199,6 +202,9 @@ object BudgetCalculator {
         )
     }
 
+    /**
+     * Returns active recurring expenses still due after today in the selected month (or all in future months).
+     */
     fun computeUpcomingRecurring(
         rules: List<RecurringRuleWithCategory>,
         selectedMonth: YearMonth,

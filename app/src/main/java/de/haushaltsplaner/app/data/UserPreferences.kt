@@ -1,6 +1,7 @@
 package de.haushaltsplaner.app.data
 
 import android.content.Context
+import androidx.core.content.edit
 import de.haushaltsplaner.app.data.model.AnimationSpeed
 import de.haushaltsplaner.app.data.model.AppColorPalette
 import de.haushaltsplaner.app.data.model.AppCurrency
@@ -208,7 +209,7 @@ class UserPreferencesStore(context: Context) {
     fun isFuelCategorySeeded(): Boolean = prefs.getBoolean(KEY_FUEL_CATEGORY_SEEDED, false)
 
     fun markFuelCategorySeeded() {
-        prefs.edit().putBoolean(KEY_FUEL_CATEGORY_SEEDED, true).apply()
+        prefs.edit { putBoolean(KEY_FUEL_CATEGORY_SEEDED, true) }
     }
 
     fun update(transform: (UserPreferences) -> UserPreferences) {
@@ -227,13 +228,13 @@ class UserPreferencesStore(context: Context) {
 
     fun updateDashboardConfig(transform: (DashboardConfig) -> DashboardConfig) {
         val updated = transform(_preferences.value.dashboardConfig)
-        prefs.edit().putString(KEY_DASHBOARD_CONFIG, updated.encode()).apply()
+        prefs.edit { putString(KEY_DASHBOARD_CONFIG, updated.encode()) }
         _preferences.value = _preferences.value.copy(dashboardConfig = updated)
     }
 
     fun resetDashboardConfig() {
         val defaults = DashboardConfig()
-        prefs.edit().putString(KEY_DASHBOARD_CONFIG, defaults.encode()).apply()
+        prefs.edit { putString(KEY_DASHBOARD_CONFIG, defaults.encode()) }
         _preferences.value = _preferences.value.copy(dashboardConfig = defaults)
     }
 
@@ -243,26 +244,26 @@ class UserPreferencesStore(context: Context) {
     }
 
     private fun writeAll(p: UserPreferences) {
-        prefs.edit()
-            .putString(KEY_THEME_MODE, p.themeMode.name)
-            .putBoolean(KEY_DYNAMIC_COLOR, p.dynamicColor)
-            .putString(KEY_COLOR_PALETTE, p.colorPalette.name)
-            .putBoolean(KEY_AMOLED_DARK, p.amoledDark)
-            .putString(KEY_ANIMATION_SPEED, p.animationSpeed.name)
-            .putBoolean(KEY_SWIPE_UP_ADD, p.swipeUpToAddEnabled)
-            .putBoolean(KEY_AUTO_FOCUS_AMOUNT, p.autoFocusAmountEnabled)
-            .putString(KEY_DEFAULT_TX_TYPE, p.defaultTransactionType.name)
-            .putBoolean(KEY_HAPTIC_FEEDBACK, p.hapticFeedbackEnabled)
-            .putString(KEY_CURRENCY, p.currency.name)
-            .putBoolean(KEY_COMPACT_LIST, p.compactListMode)
-            .putBoolean(KEY_SHOW_DAILY_TOTALS, p.showDailyTotals)
-            .putBoolean(KEY_CONFIRM_DELETE, p.confirmBeforeDelete)
-            .putString(KEY_START_TAB, p.startTab.name)
-            .putBoolean(KEY_FUEL_ENABLED, p.fuelTrackingEnabled)
-            .putString(KEY_DEFAULT_FUEL_TYPE, p.defaultFuelType.name)
-            .putString(KEY_VEHICLE_NAME, p.vehicleName)
-            .putString(KEY_DASHBOARD_CONFIG, p.dashboardConfig.encode())
-            .apply()
+        prefs.edit {
+            putString(KEY_THEME_MODE, p.themeMode.name)
+            putBoolean(KEY_DYNAMIC_COLOR, p.dynamicColor)
+            putString(KEY_COLOR_PALETTE, p.colorPalette.name)
+            putBoolean(KEY_AMOLED_DARK, p.amoledDark)
+            putString(KEY_ANIMATION_SPEED, p.animationSpeed.name)
+            putBoolean(KEY_SWIPE_UP_ADD, p.swipeUpToAddEnabled)
+            putBoolean(KEY_AUTO_FOCUS_AMOUNT, p.autoFocusAmountEnabled)
+            putString(KEY_DEFAULT_TX_TYPE, p.defaultTransactionType.name)
+            putBoolean(KEY_HAPTIC_FEEDBACK, p.hapticFeedbackEnabled)
+            putString(KEY_CURRENCY, p.currency.name)
+            putBoolean(KEY_COMPACT_LIST, p.compactListMode)
+            putBoolean(KEY_SHOW_DAILY_TOTALS, p.showDailyTotals)
+            putBoolean(KEY_CONFIRM_DELETE, p.confirmBeforeDelete)
+            putString(KEY_START_TAB, p.startTab.name)
+            putBoolean(KEY_FUEL_ENABLED, p.fuelTrackingEnabled)
+            putString(KEY_DEFAULT_FUEL_TYPE, p.defaultFuelType.name)
+            putString(KEY_VEHICLE_NAME, p.vehicleName)
+            putString(KEY_DASHBOARD_CONFIG, p.dashboardConfig.encode())
+        }
     }
 
     companion object {

@@ -265,12 +265,12 @@ fun TransactionRow(
 @Composable
 fun DashboardCardHeader(
     title: String,
+    modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     subtitle: String? = null,
     leadingIcon: ImageVector? = null,
     trailingText: String? = null,
-    trailingTextColor: Color = MaterialTheme.colorScheme.primary,
-    modifier: Modifier = Modifier
+    trailingTextColor: Color = MaterialTheme.colorScheme.primary
 ) {
     Row(
         modifier = modifier
@@ -347,6 +347,7 @@ fun OverallBudgetDialog(
             currentBudgetCents?.takeIf { it > 0L }?.let { MoneyFormatter.formatInputCents(it) } ?: ""
         )
     }
+    var showError by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Gesamt-Monatsbudget") },
@@ -360,10 +361,17 @@ fun OverallBudgetDialog(
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedTextField(
                     value = input,
-                    onValueChange = { input = it },
+                    onValueChange = {
+                        input = it
+                        showError = false
+                    },
                     label = { Text("Monatsbudget ($currencySymbol)") },
                     placeholder = { Text("z. B. 1800") },
                     singleLine = true,
+                    isError = showError,
+                    supportingText = if (showError) {
+                        { Text("Bitte einen gültigen Betrag größer als 0 eingeben oder leer lassen.") }
+                    } else null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     suffix = { Text(currencySymbol) },
                     modifier = Modifier.fillMaxWidth()
@@ -372,8 +380,16 @@ fun OverallBudgetDialog(
         },
         confirmButton = {
             TextButton(onClick = {
-                val value = if (input.isBlank()) null else MoneyFormatter.parseEuroToCents(input)
-                onSave(value)
+                if (input.isBlank()) {
+                    onSave(null)
+                } else {
+                    val parsed = MoneyFormatter.parseEuroToCents(input)
+                    if (parsed == null) {
+                        showError = true
+                    } else {
+                        onSave(parsed)
+                    }
+                }
             }) {
                 Text("Speichern")
             }

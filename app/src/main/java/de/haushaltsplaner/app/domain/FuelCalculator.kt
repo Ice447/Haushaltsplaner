@@ -39,8 +39,18 @@ data class FuelAnalytics(
     val isEstimatedFromPartialRefuels: Boolean = false
 )
 
+/**
+ * Computes trip-based fuel analytics from integer-scaled quantities (hundredths) and trip distances (tenths of km).
+ * Each full tank produces an exact interval directly, so unlogged fill-ups in between do not skew averages.
+ */
 object FuelCalculator {
-    private val germanIntFormat: NumberFormat = NumberFormat.getIntegerInstance(Locale.GERMANY)
+    // NumberFormat is not thread-safe; keep one instance per thread.
+    private val germanIntFormat: ThreadLocal<NumberFormat> = ThreadLocal.withInitial {
+        NumberFormat.getIntegerInstance(Locale.GERMANY)
+    }
+
+    private fun formatInt(value: Int): String =
+        (germanIntFormat.get() ?: NumberFormat.getIntegerInstance(Locale.GERMANY)).format(value)
 
     fun parseDecimalToHundredths(raw: String): Long? {
         val cleaned = raw
@@ -102,8 +112,8 @@ object FuelCalculator {
     fun formatTripKmTenths(tenths: Int): String {
         val whole = tenths / 10
         val frac = tenths % 10
-        return if (frac == 0) "${germanIntFormat.format(whole)} km"
-        else "${germanIntFormat.format(whole)},$frac km"
+        return if (frac == 0) "${formatInt(whole)} km"
+        else "${formatInt(whole)},$frac km"
     }
 
     fun formatTripInputTenths(tenths: Int): String {
@@ -117,7 +127,7 @@ object FuelCalculator {
         return "$rounded $unit/100 km"
     }
 
-    fun formatKm(km: Int): String = "${germanIntFormat.format(km)} km"
+    fun formatKm(km: Int): String = "${formatInt(km)} km"
 
     fun compute(transactions: List<TransactionEntity>): FuelAnalytics {
         val fuelEntries = transactions

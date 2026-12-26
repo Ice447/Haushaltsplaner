@@ -247,7 +247,7 @@ fun FuelSettingsScreen(
                     )
                     FuelToggleRow(
                         title = "Strecke- & Verbrauchs-Graph",
-                        subtitle = "Verlauf von Strecke, Verbrauch & €/100 km",
+                        subtitle = "Verlauf von Strecke, Verbrauch & Kosten/100 km",
                         checked = config.showOdometerGraph,
                         onCheckedChange = { checked ->
                             onUpdateDashboardConfig { it.copy(showOdometerGraph = checked) }

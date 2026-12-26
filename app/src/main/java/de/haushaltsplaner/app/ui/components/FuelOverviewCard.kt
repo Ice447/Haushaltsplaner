@@ -29,6 +29,7 @@ import de.haushaltsplaner.app.domain.DateFormatter
 import de.haushaltsplaner.app.domain.FuelAnalytics
 import de.haushaltsplaner.app.domain.FuelCalculator
 import de.haushaltsplaner.app.domain.MoneyFormatter
+import de.haushaltsplaner.app.ui.theme.LocalAppCurrency
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -42,7 +43,36 @@ fun FuelOverviewCard(
     onHeaderClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    var chartMode by remember { mutableIntStateOf(0) } // 0 = Strecke, 1 = Verbrauch, 2 = €/100 km
+    val currencySymbol = LocalAppCurrency.current.symbol
+    var chartMode by remember { mutableIntStateOf(0) } // 0 = Strecke, 1 = Verbrauch, 2 = Kosten/100 km
+    // Fall back gracefully if the selected chart mode has no data points after an edit/deletion.
+    val effectiveMode = when {
+        chartMode == 0 && analytics.tripPoints.isNotEmpty() -> 0
+        chartMode in 1..2 && analytics.intervalPoints.isNotEmpty() -> chartMode
+        analytics.tripPoints.isNotEmpty() -> 0
+        else -> 1
+    }
+    val cumulativePoints = remember(analytics.tripPoints, analytics.primaryUnit) {
+        var cumulativeKm = 0.0
+        analytics.tripPoints.map { pt ->
+            cumulativeKm += pt.tripKm
+            val detail = buildList {
+                add("+${FuelCalculator.formatTripKmTenths((pt.tripKm * 10.0).roundToInt())}")
+                pt.quantityLiters?.let {
+                    add(String.format(Locale.GERMANY, "%.2f %s", it, pt.fuelType?.unit ?: analytics.primaryUnit))
+                }
+                pt.consumptionPer100Km?.let {
+                    add(FuelCalculator.formatConsumption(it, pt.fuelType?.unit ?: analytics.primaryUnit))
+                }
+                pt.fuelType?.label?.let { add(it) }
+            }.joinToString(" · ")
+            LineChartPoint(
+                value = cumulativeKm.toFloat(),
+                label = DateFormatter.formatDate(pt.dateEpochDay),
+                detail = detail
+            )
+        }
+    }
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -159,48 +189,29 @@ fun FuelOverviewCard(
                     Spacer(modifier = Modifier.height(14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
-                            selected = chartMode == 0,
+                            selected = effectiveMode == 0,
                             onClick = { chartMode = 0 },
                             enabled = analytics.tripPoints.isNotEmpty(),
                             label = { Text("Strecke (km)") }
                         )
                         FilterChip(
-                            selected = chartMode == 1,
+                            selected = effectiveMode == 1,
                             onClick = { chartMode = 1 },
                             enabled = analytics.intervalPoints.isNotEmpty(),
                             label = { Text("Verbrauch") }
                         )
                         FilterChip(
-                            selected = chartMode == 2,
+                            selected = effectiveMode == 2,
                             onClick = { chartMode = 2 },
                             enabled = analytics.intervalPoints.isNotEmpty(),
-                            label = { Text("€/100 km") }
+                            label = { Text("$currencySymbol/100 km") }
                         )
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    when (chartMode) {
-                        0 -> if (analytics.tripPoints.isNotEmpty()) {
-                            var cumulativeKm = 0.0
-                            val cumulativePoints = analytics.tripPoints.map { pt ->
-                                cumulativeKm += pt.tripKm
-                                val detail = buildList {
-                                    add("+${FuelCalculator.formatTripKmTenths((pt.tripKm * 10.0).roundToInt())}")
-                                    pt.quantityLiters?.let {
-                                        add(String.format(Locale.GERMANY, "%.2f %s", it, pt.fuelType?.unit ?: analytics.primaryUnit))
-                                    }
-                                    pt.consumptionPer100Km?.let {
-                                        add(FuelCalculator.formatConsumption(it, pt.fuelType?.unit ?: analytics.primaryUnit))
-                                    }
-                                    pt.fuelType?.label?.let { add(it) }
-                                }.joinToString(" · ")
-                                LineChartPoint(
-                                    value = cumulativeKm.toFloat(),
-                                    label = DateFormatter.formatDate(pt.dateEpochDay),
-                                    detail = detail
-                                )
-                            }
+                    when (effectiveMode) {
+                        0 -> if (cumulativePoints.isNotEmpty()) {
                             MetricLineChart(
                                 points = cumulativePoints,
                                 lineColor = MaterialTheme.colorScheme.primary,

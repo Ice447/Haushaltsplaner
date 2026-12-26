@@ -39,8 +39,6 @@ class BudgetRepository(private val database: AppDatabase) {
     fun observeFuelTransactions(): Flow<List<TransactionWithCategory>> =
         transactionDao.observeFuelTransactions()
 
-    suspend fun getLatestOdometerKm(): Int? = transactionDao.getLatestOdometerKm()
-
     suspend fun getMonthTransactions(yearMonth: YearMonth): List<TransactionWithCategory> =
         transactionDao.getMonthWithCategory(DateFormatter.formatYearMonthKey(yearMonth))
 
@@ -181,6 +179,7 @@ class BudgetRepository(private val database: AppDatabase) {
                 val existingMonths = transactionDao.getDistinctYearMonthsForRule(savedId)
                     .mapNotNull { runCatching { YearMonth.parse(it) }.getOrNull() }
                 if (savedRule.isActive) {
+                    // Replace only untouched generated occurrences; manual edits and skipped months stay intact.
                     transactionDao.deleteUntouchedOccurrencesForRule(savedId)
                     (existingMonths + currentMonth).toSet().forEach { month ->
                         generateMissingForRule(savedRule, month)

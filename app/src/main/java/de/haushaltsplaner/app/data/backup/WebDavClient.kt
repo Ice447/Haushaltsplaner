@@ -95,6 +95,9 @@ object WebDavXmlParser {
     }
 }
 
+/**
+ * Minimal WebDAV client (PROPFIND, MKCOL, PUT, GET) built on OkHttp for self-hosted cloud backup & restore.
+ */
 class WebDavClient(
     private val httpClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
@@ -179,7 +182,7 @@ class WebDavClient(
                 .method("MKCOL", ByteArray(0).toRequestBody(null))
                 .build()
             httpClient.newCall(req).execute().use { resp ->
-                // 201 = created, 301/405 = already exists (typical WebDAV/OpenCloud behavior)
+                // 201 = created; 301/405/409 typically indicate the collection already exists on WebDAV servers.
                 if (resp.code !in listOf(200, 201, 204, 301, 405, 409)) {
                     error(statusErrorMessage(resp.code, currentUrl))
                 }

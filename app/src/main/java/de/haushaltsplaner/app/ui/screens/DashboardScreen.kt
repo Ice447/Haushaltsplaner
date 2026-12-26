@@ -30,8 +30,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -89,6 +89,15 @@ fun DashboardScreen(
     modifier: Modifier = Modifier
 ) {
     val visibleWidgets = dashboardConfig.visibleWidgets()
+    val savingsMetrics = remember(summary, selectedMonth) {
+        BudgetCalculator.computeSavingsMetrics(summary, selectedMonth)
+    }
+    val upcomingRecurring = remember(recurringRules, selectedMonth) {
+        BudgetCalculator.computeUpcomingRecurring(recurringRules, selectedMonth)
+    }
+    val topExpenses = remember(recentTransactions) {
+        BudgetCalculator.computeTopExpenses(recentTransactions, limit = 4)
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -161,7 +170,7 @@ fun DashboardScreen(
                         onClick = onOpenBudgetDialog
                     )
                     DashboardWidget.SAVINGS_RATE -> SavingsRateCard(
-                        metrics = BudgetCalculator.computeSavingsMetrics(summary, selectedMonth),
+                        metrics = savingsMetrics,
                         onClick = onOpenStatistics
                     )
                     DashboardWidget.CATEGORY_CHART -> CategoryBreakdownCard(
@@ -182,11 +191,11 @@ fun DashboardScreen(
                         onHeaderClick = onOpenFuelSettings
                     )
                     DashboardWidget.UPCOMING_RECURRING -> UpcomingRecurringCard(
-                        items = BudgetCalculator.computeUpcomingRecurring(recurringRules, selectedMonth),
+                        items = upcomingRecurring,
                         onClick = onOpenRecurring
                     )
                     DashboardWidget.TOP_EXPENSES -> TopExpensesCard(
-                        items = BudgetCalculator.computeTopExpenses(recentTransactions, limit = 4),
+                        items = topExpenses,
                         compact = compactListMode,
                         onTransactionClick = onTransactionClick,
                         onHeaderClick = onOpenTransactions

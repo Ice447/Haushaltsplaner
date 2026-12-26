@@ -12,6 +12,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -19,6 +20,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import de.haushaltsplaner.app.data.model.AppColorPalette
+import de.haushaltsplaner.app.data.model.AppCurrency
 
 @Immutable
 data class AppSemanticColors(
@@ -43,6 +45,7 @@ private val DarkSemanticColors = AppSemanticColors(
 )
 
 val LocalAppSemanticColors = staticCompositionLocalOf { LightSemanticColors }
+val LocalAppCurrency = compositionLocalOf { AppCurrency.EUR }
 
 private fun buildLightScheme(
     primary: Color,
@@ -251,6 +254,7 @@ fun HaushaltsplanerTheme(
     dynamicColor: Boolean = true,
     colorPalette: AppColorPalette = AppColorPalette.GOOGLE_BLUE,
     amoledDark: Boolean = false,
+    currency: AppCurrency = AppCurrency.EUR,
     content: @Composable () -> Unit
 ) {
     val baseScheme = when {
@@ -278,7 +282,10 @@ fun HaushaltsplanerTheme(
 
     val semanticColors = if (darkTheme) DarkSemanticColors else LightSemanticColors
 
-    CompositionLocalProvider(LocalAppSemanticColors provides semanticColors) {
+    CompositionLocalProvider(
+        LocalAppSemanticColors provides semanticColors,
+        LocalAppCurrency provides currency
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = AppTypography,

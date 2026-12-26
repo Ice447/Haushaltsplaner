@@ -8,6 +8,9 @@ import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import kotlin.math.min
 
+/**
+ * Calculates concrete occurrence dates, monthly cost equivalents, and German labels for recurring rules.
+ */
 object RecurringSchedule {
     fun dueDatesForMonth(rule: RecurringRuleEntity, yearMonth: YearMonth): List<LocalDate> {
         if (!rule.isActive) return emptyList()

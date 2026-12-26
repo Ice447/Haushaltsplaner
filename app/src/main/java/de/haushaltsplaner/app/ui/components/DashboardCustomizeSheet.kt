@@ -307,7 +307,7 @@ fun DashboardCustomizeSheet(
                                     fontWeight = FontWeight.Medium
                                 )
                                 Text(
-                                    text = "Verlauf von Strecke, Verbrauch & €/100 km",
+                                    text = "Verlauf von Strecke, Verbrauch & Kosten/100 km",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

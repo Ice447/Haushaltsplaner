@@ -93,18 +93,6 @@ class MainViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val yearIncomeBreakdown: StateFlow<List<CategoryBreakdown>> = _selectedMonth
-        .flatMapLatest { selected ->
-            repository.observeYearTransactions(selected.year).map { txs ->
-                BudgetCalculator.computeCategoryBreakdown(
-                    transactions = txs,
-                    type = TransactionType.INCOME,
-                    includeBudget = false
-                )
-            }
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
     val fuelAnalytics: StateFlow<FuelAnalytics> = repository.observeFuelTransactions()
         .map { items -> FuelCalculator.compute(items.map { it.transaction }) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FuelAnalytics())

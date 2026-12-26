@@ -56,6 +56,7 @@ import de.haushaltsplaner.app.domain.MoneyFormatter
 fun CategoryEditorSheet(
     existing: CategoryEntity?,
     defaultType: TransactionType,
+    currencySymbol: String = "€",
     onDismiss: () -> Unit,
     onSave: (CategoryEntity) -> Unit
 ) {
@@ -142,7 +143,7 @@ fun CategoryEditorSheet(
                         placeholder = { Text("z. B. 400") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        suffix = { Text("€") },
+                        suffix = { Text(currencySymbol) },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }

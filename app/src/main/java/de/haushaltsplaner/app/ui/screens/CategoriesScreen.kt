@@ -52,6 +52,7 @@ import de.haushaltsplaner.app.ui.components.CategoryIconBadge
 @Composable
 fun CategoriesScreen(
     categories: List<CategoryEntity>,
+    currencySymbol: String = "€",
     onBack: () -> Unit,
     onSaveCategory: (CategoryEntity) -> Unit,
     onSetArchived: (Long, Boolean) -> Unit
@@ -72,6 +73,7 @@ fun CategoriesScreen(
         CategoryEditorSheet(
             existing = editorCategory,
             defaultType = selectedType,
+            currencySymbol = currencySymbol,
             onDismiss = { isEditorOpen = false },
             onSave = {
                 onSaveCategory(it)

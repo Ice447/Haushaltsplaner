@@ -72,6 +72,7 @@ import java.time.ZoneOffset
 fun RecurringEditorSheet(
     existing: RecurringRuleEntity?,
     categories: List<CategoryEntity>,
+    currencySymbol: String = "€",
     onDismiss: () -> Unit,
     onSave: (RecurringRuleEntity) -> Unit,
     onDelete: (Long) -> Unit
@@ -299,12 +300,12 @@ fun RecurringEditorSheet(
                         amountText = it
                         amountError = false
                     },
-                    label = { Text("Betrag (€)") },
+                    label = { Text("Betrag ($currencySymbol)") },
                     singleLine = true,
                     isError = amountError,
                     supportingText = if (amountError) { { Text("Bitte einen gültigen Betrag eingeben.") } } else null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    suffix = { Text("€") },
+                    suffix = { Text(currencySymbol) },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
