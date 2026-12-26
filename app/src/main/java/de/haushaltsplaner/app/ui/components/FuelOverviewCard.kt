@@ -213,10 +213,18 @@ fun FuelOverviewCard(
                     when (chartMode) {
                         0 -> if (analytics.odometerPoints.isNotEmpty()) {
                             MetricLineChart(
-                                points = analytics.odometerPoints.map { pt ->
+                                points = analytics.odometerPoints.mapIndexed { idx, pt ->
+                                    val prevOdo = analytics.odometerPoints.getOrNull(idx - 1)?.odometerKm
+                                    val deltaText = if (prevOdo != null && pt.odometerKm > prevOdo) {
+                                        "+${FuelCalculator.formatKm(pt.odometerKm - prevOdo)}"
+                                    } else null
+                                    val detail = listOfNotNull(deltaText, pt.fuelType?.label)
+                                        .joinToString(" · ")
+                                        .ifBlank { null }
                                     LineChartPoint(
                                         value = pt.odometerKm.toFloat(),
-                                        label = DateFormatter.formatDate(pt.dateEpochDay)
+                                        label = DateFormatter.formatDate(pt.dateEpochDay),
+                                        detail = detail
                                     )
                                 },
                                 lineColor = MaterialTheme.colorScheme.primary,
@@ -226,28 +234,44 @@ fun FuelOverviewCard(
                         1 -> if (analytics.intervalPoints.isNotEmpty()) {
                             MetricLineChart(
                                 points = analytics.intervalPoints.map { pt ->
+                                    val detail = buildList {
+                                        add(FuelCalculator.formatKm(pt.distanceKm))
+                                        add("${MoneyFormatter.formatCents(pt.costPer100KmCents)}/100 km")
+                                        pt.pricePerUnitCents?.let {
+                                            add("${MoneyFormatter.formatCents(it)}/${pt.unit}")
+                                        }
+                                    }.joinToString(" · ")
                                     LineChartPoint(
                                         value = pt.consumptionPer100Km.toFloat(),
-                                        label = DateFormatter.formatDate(pt.dateEpochDay)
+                                        label = DateFormatter.formatDate(pt.dateEpochDay),
+                                        detail = detail
                                     )
                                 },
                                 lineColor = MaterialTheme.colorScheme.tertiary,
                                 valueFormatter = { v ->
-                                    "${String.format(Locale.GERMANY, "%.1f", v)} ${analytics.primaryUnit}"
+                                    "${String.format(Locale.GERMANY, "%.2f", v)} ${analytics.primaryUnit}/100 km"
                                 }
                             )
                         }
                         2 -> if (analytics.intervalPoints.isNotEmpty()) {
                             MetricLineChart(
                                 points = analytics.intervalPoints.map { pt ->
+                                    val detail = buildList {
+                                        add(FuelCalculator.formatKm(pt.distanceKm))
+                                        add(FuelCalculator.formatConsumption(pt.consumptionPer100Km, pt.unit))
+                                        pt.pricePerUnitCents?.let {
+                                            add("${MoneyFormatter.formatCents(it)}/${pt.unit}")
+                                        }
+                                    }.joinToString(" · ")
                                     LineChartPoint(
                                         value = pt.costPer100KmCents / 100f,
-                                        label = DateFormatter.formatDate(pt.dateEpochDay)
+                                        label = DateFormatter.formatDate(pt.dateEpochDay),
+                                        detail = detail
                                     )
                                 },
                                 lineColor = MaterialTheme.colorScheme.secondary,
                                 valueFormatter = { v ->
-                                    MoneyFormatter.formatCents((v * 100f).toLong())
+                                    "${MoneyFormatter.formatCents((v * 100f).toLong())}/100 km"
                                 }
                             )
                         }
