@@ -12,10 +12,13 @@ import de.haushaltsplaner.app.data.db.RecurringRuleEntity
 import de.haushaltsplaner.app.data.db.RecurringRuleWithCategory
 import de.haushaltsplaner.app.data.db.TransactionEntity
 import de.haushaltsplaner.app.data.db.TransactionWithCategory
+import de.haushaltsplaner.app.data.model.FuelType
 import de.haushaltsplaner.app.data.model.ThemeMode
 import de.haushaltsplaner.app.data.model.TransactionType
 import de.haushaltsplaner.app.domain.BudgetCalculator
 import de.haushaltsplaner.app.domain.CategoryBreakdown
+import de.haushaltsplaner.app.domain.FuelAnalytics
+import de.haushaltsplaner.app.domain.FuelCalculator
 import de.haushaltsplaner.app.domain.MonthlySummary
 import de.haushaltsplaner.app.domain.MonthlyTrendPoint
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -102,9 +105,21 @@ class MainViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    val fuelAnalytics: StateFlow<FuelAnalytics> = repository.observeFuelTransactions()
+        .map { items -> FuelCalculator.compute(items.map { it.transaction }) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FuelAnalytics())
+
+    val latestOdometerKm: StateFlow<Int?> = fuelAnalytics
+        .map { it.latestOdometerKm }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     init {
         viewModelScope.launch {
             repository.seedDefaultCategoriesIfNeeded()
+            repository.ensureDefaultFuelCategoryIfNeeded(
+                alreadySeeded = preferencesStore.isFuelCategorySeeded(),
+                markSeeded = preferencesStore::markFuelCategorySeeded
+            )
             repository.ensureRecurringForMonth(_selectedMonth.value)
         }
     }
@@ -172,6 +187,24 @@ class MainViewModel(
         viewModelScope.launch {
             repository.setCategoryArchived(id, archived)
         }
+    }
+
+    fun setCategoryFuelFlag(id: Long, isFuel: Boolean) {
+        viewModelScope.launch {
+            repository.setCategoryFuelFlag(id, isFuel)
+        }
+    }
+
+    fun setFuelTrackingEnabled(enabled: Boolean) {
+        preferencesStore.setFuelTrackingEnabled(enabled)
+    }
+
+    fun setDefaultFuelType(fuelType: FuelType) {
+        preferencesStore.setDefaultFuelType(fuelType)
+    }
+
+    fun setVehicleName(name: String) {
+        preferencesStore.setVehicleName(name)
     }
 
     fun setOverallMonthlyBudget(budgetCents: Long?) {

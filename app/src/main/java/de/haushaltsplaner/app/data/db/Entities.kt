@@ -7,6 +7,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
 import de.haushaltsplaner.app.data.model.CustomIntervalUnit
+import de.haushaltsplaner.app.data.model.FuelType
 import de.haushaltsplaner.app.data.model.RecurrenceFrequency
 import de.haushaltsplaner.app.data.model.TransactionType
 
@@ -19,7 +20,8 @@ data class CategoryEntity(
     val colorArgb: Long,
     val monthlyBudgetCents: Long? = null,
     val isArchived: Boolean = false,
-    val sortOrder: Int = 0
+    val sortOrder: Int = 0,
+    val isFuelCategory: Boolean = false
 )
 
 @Entity(
@@ -85,7 +87,11 @@ data class TransactionEntity(
     val recurringRuleId: Long? = null,
     val occurrenceKey: String? = null,
     val isSkipped: Boolean = false,
-    val isManuallyEdited: Boolean = false
+    val isManuallyEdited: Boolean = false,
+    val fuelType: FuelType? = null,
+    val fuelQuantityHundredths: Long? = null,
+    val odometerKm: Int? = null,
+    val isFullTank: Boolean = true
 )
 
 @Entity(tableName = "app_settings")

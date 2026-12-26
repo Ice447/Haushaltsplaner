@@ -3,6 +3,7 @@ package de.haushaltsplaner.app.data
 import android.content.Context
 import de.haushaltsplaner.app.data.model.AppColorPalette
 import de.haushaltsplaner.app.data.model.DashboardWidget
+import de.haushaltsplaner.app.data.model.FuelType
 import de.haushaltsplaner.app.data.model.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,6 +14,9 @@ data class DashboardConfig(
     val hiddenWidgets: Set<DashboardWidget> = setOf(DashboardWidget.TREND_MINI),
     val showRecurringSplit: Boolean = true,
     val showDonutChart: Boolean = true,
+    val showFuelConsumption: Boolean = true,
+    val showFuelCostPer100Km: Boolean = true,
+    val showOdometerGraph: Boolean = true,
     val recentCount: Int = 5
 ) {
     fun visibleWidgets(): List<DashboardWidget> =
@@ -46,6 +50,9 @@ data class DashboardConfig(
             "hidden=$hiddenPart",
             "split=$showRecurringSplit",
             "donut=$showDonutChart",
+            "fuelCons=$showFuelConsumption",
+            "fuelCost=$showFuelCostPer100Km",
+            "fuelOdo=$showOdometerGraph",
             "recent=$recentCount"
         ).joinToString(";")
     }
@@ -89,6 +96,9 @@ data class DashboardConfig(
 
             val showSplit = pairs["split"]?.toBooleanStrictOrNull() ?: true
             val showDonut = pairs["donut"]?.toBooleanStrictOrNull() ?: true
+            val showFuelCons = pairs["fuelCons"]?.toBooleanStrictOrNull() ?: true
+            val showFuelCost = pairs["fuelCost"]?.toBooleanStrictOrNull() ?: true
+            val showFuelOdo = pairs["fuelOdo"]?.toBooleanStrictOrNull() ?: true
             val rawRecent = pairs["recent"]?.toIntOrNull() ?: 5
             val recent = if (rawRecent in VALID_RECENT_COUNTS) rawRecent else 5
 
@@ -97,6 +107,9 @@ data class DashboardConfig(
                 hiddenWidgets = parsedHidden,
                 showRecurringSplit = showSplit,
                 showDonutChart = showDonut,
+                showFuelConsumption = showFuelCons,
+                showFuelCostPer100Km = showFuelCost,
+                showOdometerGraph = showFuelOdo,
                 recentCount = recent
             )
         }
@@ -108,6 +121,9 @@ data class UserPreferences(
     val dynamicColor: Boolean = true,
     val colorPalette: AppColorPalette = AppColorPalette.GOOGLE_BLUE,
     val amoledDark: Boolean = false,
+    val fuelTrackingEnabled: Boolean = true,
+    val defaultFuelType: FuelType = FuelType.SUPER_E10,
+    val vehicleName: String = "",
     val dashboardConfig: DashboardConfig = DashboardConfig()
 )
 
@@ -125,6 +141,11 @@ class UserPreferencesStore(context: Context) {
         val colorPalette = AppColorPalette.entries.firstOrNull { it.name == rawPalette }
             ?: AppColorPalette.GOOGLE_BLUE
         val amoledDark = prefs.getBoolean(KEY_AMOLED_DARK, false)
+        val fuelEnabled = prefs.getBoolean(KEY_FUEL_ENABLED, true)
+        val rawFuelType = prefs.getString(KEY_DEFAULT_FUEL_TYPE, FuelType.SUPER_E10.name)
+        val defaultFuelType = FuelType.entries.firstOrNull { it.name == rawFuelType }
+            ?: FuelType.SUPER_E10
+        val vehicleName = prefs.getString(KEY_VEHICLE_NAME, "") ?: ""
         val rawDashboard = prefs.getString(KEY_DASHBOARD_CONFIG, null)
         val dashboardConfig = DashboardConfig.decode(rawDashboard)
         return UserPreferences(
@@ -132,8 +153,17 @@ class UserPreferencesStore(context: Context) {
             dynamicColor = dynamicColor,
             colorPalette = colorPalette,
             amoledDark = amoledDark,
+            fuelTrackingEnabled = fuelEnabled,
+            defaultFuelType = defaultFuelType,
+            vehicleName = vehicleName,
             dashboardConfig = dashboardConfig
         )
+    }
+
+    fun isFuelCategorySeeded(): Boolean = prefs.getBoolean(KEY_FUEL_CATEGORY_SEEDED, false)
+
+    fun markFuelCategorySeeded() {
+        prefs.edit().putBoolean(KEY_FUEL_CATEGORY_SEEDED, true).apply()
     }
 
     fun setThemeMode(mode: ThemeMode) {
@@ -156,6 +186,21 @@ class UserPreferencesStore(context: Context) {
         _preferences.value = _preferences.value.copy(amoledDark = enabled)
     }
 
+    fun setFuelTrackingEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_FUEL_ENABLED, enabled).apply()
+        _preferences.value = _preferences.value.copy(fuelTrackingEnabled = enabled)
+    }
+
+    fun setDefaultFuelType(fuelType: FuelType) {
+        prefs.edit().putString(KEY_DEFAULT_FUEL_TYPE, fuelType.name).apply()
+        _preferences.value = _preferences.value.copy(defaultFuelType = fuelType)
+    }
+
+    fun setVehicleName(name: String) {
+        prefs.edit().putString(KEY_VEHICLE_NAME, name.trim()).apply()
+        _preferences.value = _preferences.value.copy(vehicleName = name.trim())
+    }
+
     fun updateDashboardConfig(transform: (DashboardConfig) -> DashboardConfig) {
         val updated = transform(_preferences.value.dashboardConfig)
         prefs.edit().putString(KEY_DASHBOARD_CONFIG, updated.encode()).apply()
@@ -174,6 +219,9 @@ class UserPreferencesStore(context: Context) {
             .putBoolean(KEY_DYNAMIC_COLOR, preferences.dynamicColor)
             .putString(KEY_COLOR_PALETTE, preferences.colorPalette.name)
             .putBoolean(KEY_AMOLED_DARK, preferences.amoledDark)
+            .putBoolean(KEY_FUEL_ENABLED, preferences.fuelTrackingEnabled)
+            .putString(KEY_DEFAULT_FUEL_TYPE, preferences.defaultFuelType.name)
+            .putString(KEY_VEHICLE_NAME, preferences.vehicleName)
             .putString(KEY_DASHBOARD_CONFIG, preferences.dashboardConfig.encode())
             .apply()
         _preferences.value = preferences
@@ -185,6 +233,10 @@ class UserPreferencesStore(context: Context) {
         private const val KEY_DYNAMIC_COLOR = "dynamic_color"
         private const val KEY_COLOR_PALETTE = "color_palette"
         private const val KEY_AMOLED_DARK = "amoled_dark"
+        private const val KEY_FUEL_ENABLED = "fuel_enabled"
+        private const val KEY_DEFAULT_FUEL_TYPE = "default_fuel_type"
+        private const val KEY_VEHICLE_NAME = "vehicle_name"
+        private const val KEY_FUEL_CATEGORY_SEEDED = "fuel_category_seeded"
         private const val KEY_DASHBOARD_CONFIG = "dashboard_config"
     }
 }

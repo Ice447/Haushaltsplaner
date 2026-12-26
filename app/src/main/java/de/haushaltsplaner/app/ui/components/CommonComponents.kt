@@ -40,6 +40,7 @@ import de.haushaltsplaner.app.data.db.CategoryEntity
 import de.haushaltsplaner.app.data.db.TransactionWithCategory
 import de.haushaltsplaner.app.data.model.TransactionType
 import de.haushaltsplaner.app.domain.DateFormatter
+import de.haushaltsplaner.app.domain.FuelCalculator
 import de.haushaltsplaner.app.domain.MoneyFormatter
 import de.haushaltsplaner.app.ui.theme.LocalAppSemanticColors
 import java.time.YearMonth
@@ -203,6 +204,15 @@ fun TransactionRow(
             val metaParts = buildList {
                 add(cat.name)
                 if (showDate) add(DateFormatter.formatDate(tx.dateEpochDay))
+                if (tx.fuelQuantityHundredths != null) {
+                    val unit = tx.fuelType?.unit ?: "L"
+                    val qty = FuelCalculator.formatQuantityHundredths(tx.fuelQuantityHundredths, unit)
+                    val typeLabel = tx.fuelType?.label?.let { " $it" }.orEmpty()
+                    add("$qty$typeLabel")
+                }
+                if (tx.odometerKm != null) {
+                    add(FuelCalculator.formatKm(tx.odometerKm))
+                }
                 if (tx.note.isNotBlank()) add(tx.note)
             }
             Text(

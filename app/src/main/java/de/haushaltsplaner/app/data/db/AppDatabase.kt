@@ -15,7 +15,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         TransactionEntity::class,
         AppSettingsEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -40,6 +40,29 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE categories ADD COLUMN isFuelCategory INTEGER NOT NULL DEFAULT 0"
+                )
+                db.execSQL(
+                    "UPDATE categories SET isFuelCategory = 1 WHERE LOWER(name) = 'tanken' OR iconKey = 'local_gas_station'"
+                )
+                db.execSQL(
+                    "ALTER TABLE transactions ADD COLUMN fuelType TEXT DEFAULT NULL"
+                )
+                db.execSQL(
+                    "ALTER TABLE transactions ADD COLUMN fuelQuantityHundredths INTEGER DEFAULT NULL"
+                )
+                db.execSQL(
+                    "ALTER TABLE transactions ADD COLUMN odometerKm INTEGER DEFAULT NULL"
+                )
+                db.execSQL(
+                    "ALTER TABLE transactions ADD COLUMN isFullTank INTEGER NOT NULL DEFAULT 1"
+                )
+            }
+        }
+
         @Volatile
         private var instance: AppDatabase? = null
 
@@ -50,7 +73,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "haushaltsplaner.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { instance = it }
             }

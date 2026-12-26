@@ -41,12 +41,14 @@ import androidx.compose.ui.unit.dp
 import de.haushaltsplaner.app.data.DashboardConfig
 import de.haushaltsplaner.app.data.db.TransactionWithCategory
 import de.haushaltsplaner.app.data.model.DashboardWidget
+import de.haushaltsplaner.app.domain.FuelAnalytics
 import de.haushaltsplaner.app.domain.MoneyFormatter
 import de.haushaltsplaner.app.domain.MonthlySummary
 import de.haushaltsplaner.app.domain.MonthlyTrendPoint
 import de.haushaltsplaner.app.ui.components.BudgetProgressBar
 import de.haushaltsplaner.app.ui.components.CategoryDonutChart
 import de.haushaltsplaner.app.ui.components.CategoryIcons
+import de.haushaltsplaner.app.ui.components.FuelOverviewCard
 import de.haushaltsplaner.app.ui.components.MonthSelector
 import de.haushaltsplaner.app.ui.components.MonthlyTrendBarChart
 import de.haushaltsplaner.app.ui.components.TransactionRow
@@ -62,6 +64,8 @@ fun DashboardScreen(
     recentTransactions: List<TransactionWithCategory>,
     dashboardConfig: DashboardConfig,
     trendPoints: List<MonthlyTrendPoint>,
+    fuelAnalytics: FuelAnalytics,
+    vehicleName: String,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
     onJumpToCurrentMonth: () -> Unit,
@@ -147,6 +151,13 @@ fun DashboardScreen(
                         showDonutChart = dashboardConfig.showDonutChart
                     )
                     DashboardWidget.TREND_MINI -> TrendMiniCard(trendPoints = trendPoints)
+                    DashboardWidget.FUEL_OVERVIEW -> FuelOverviewCard(
+                        analytics = fuelAnalytics,
+                        vehicleName = vehicleName,
+                        showConsumption = dashboardConfig.showFuelConsumption,
+                        showCostPer100Km = dashboardConfig.showFuelCostPer100Km,
+                        showOdometerGraph = dashboardConfig.showOdometerGraph
+                    )
                     DashboardWidget.RECENT_TRANSACTIONS -> RecentTransactionsCard(
                         transactions = recentTransactions.take(dashboardConfig.recentCount),
                         onTransactionClick = onTransactionClick,

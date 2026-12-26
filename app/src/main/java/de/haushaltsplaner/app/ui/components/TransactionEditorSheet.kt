@@ -36,6 +36,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -58,14 +59,17 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.haushaltsplaner.app.data.db.CategoryEntity
 import de.haushaltsplaner.app.data.db.TransactionEntity
+import de.haushaltsplaner.app.data.model.FuelType
 import de.haushaltsplaner.app.data.model.TransactionType
 import de.haushaltsplaner.app.domain.DateFormatter
+import de.haushaltsplaner.app.domain.FuelCalculator
 import de.haushaltsplaner.app.domain.MoneyFormatter
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneOffset
+import kotlin.math.roundToLong
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -75,6 +79,10 @@ fun TransactionEditorSheet(
     categories: List<CategoryEntity>,
     autoFocusAmount: Boolean = true,
     defaultTransactionType: TransactionType = TransactionType.EXPENSE,
+    fuelTrackingEnabled: Boolean = true,
+    defaultFuelType: FuelType = FuelType.SUPER_E10,
+    lastOdometerKm: Int? = null,
+    currencySymbol: String = "€",
     onDismiss: () -> Unit,
     onSave: (TransactionEntity) -> Unit,
     onDelete: (TransactionEntity) -> Unit
@@ -105,11 +113,32 @@ fun TransactionEditorSheet(
     var showDatePicker by remember { mutableStateOf(false) }
     var showAmountError by remember { mutableStateOf(false) }
 
+    var fuelType by remember(existing, defaultFuelType) {
+        mutableStateOf(existing?.fuelType ?: defaultFuelType)
+    }
+    var fuelQuantityText by remember(existing) {
+        mutableStateOf(existing?.fuelQuantityHundredths?.let { FuelCalculator.formatInputHundredths(it) } ?: "")
+    }
+    var odometerText by remember(existing) {
+        mutableStateOf(existing?.odometerKm?.toString() ?: "")
+    }
+    var isFullTank by remember(existing) {
+        mutableStateOf(existing?.isFullTank ?: true)
+    }
+
     val availableCategories = remember(categories, type, existing) {
         categories.filter { cat ->
             cat.type == type && (!cat.isArchived || cat.id == existing?.categoryId)
         }
     }
+
+    val selectedCategory = remember(availableCategories, selectedCategoryId) {
+        availableCategories.firstOrNull { it.id == selectedCategoryId }
+    }
+    val hasExistingFuelData = existing != null && (
+        existing.fuelType != null || existing.fuelQuantityHundredths != null || existing.odometerKm != null
+        )
+    val showFuelSection = (fuelTrackingEnabled && selectedCategory?.isFuelCategory == true) || hasExistingFuelData
 
     LaunchedEffect(availableCategories) {
         if (availableCategories.isNotEmpty() && availableCategories.none { it.id == selectedCategoryId }) {
@@ -242,7 +271,7 @@ fun TransactionEditorSheet(
                         keyboardType = KeyboardType.Decimal,
                         imeAction = ImeAction.Next
                     ),
-                    suffix = { Text("€") },
+                    suffix = { Text(currencySymbol) },
                     textStyle = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -282,6 +311,112 @@ fun TransactionEditorSheet(
                                     selectedLabelColor = MaterialTheme.colorScheme.onSurface
                                 )
                             )
+                        }
+                    }
+                }
+            }
+
+            if (showFuelSection) {
+                item(key = "fuel-section") {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        shape = RoundedCornerShape(18.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(
+                                text = "Tankdaten",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                FuelType.entries.forEach { option ->
+                                    FilterChip(
+                                        selected = fuelType == option,
+                                        onClick = { fuelType = option },
+                                        label = { Text(option.label) }
+                                    )
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                OutlinedTextField(
+                                    value = fuelQuantityText,
+                                    onValueChange = { fuelQuantityText = it },
+                                    label = { Text("Menge") },
+                                    placeholder = { Text("z. B. 42,5") },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Decimal,
+                                        imeAction = ImeAction.Next
+                                    ),
+                                    suffix = { Text(fuelType.unit) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OutlinedTextField(
+                                    value = odometerText,
+                                    onValueChange = { raw ->
+                                        odometerText = raw.filter { it.isDigit() }.take(7)
+                                    },
+                                    label = { Text("Kilometer") },
+                                    placeholder = {
+                                        Text(lastOdometerKm?.let { "Zuletzt $it" } ?: "z. B. 124500")
+                                    },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Number,
+                                        imeAction = ImeAction.Next
+                                    ),
+                                    suffix = { Text("km") },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+
+                            val parsedAmount = MoneyFormatter.parseEuroToCents(amountText)
+                            val parsedQty = FuelCalculator.parseDecimalToHundredths(fuelQuantityText)
+                            val parsedOdo = odometerText.toIntOrNull()
+                            val infoParts = buildList {
+                                if (parsedAmount != null && parsedQty != null && parsedQty > 0L) {
+                                    val unitPriceCents = (parsedAmount.toDouble() / (parsedQty / 100.0)).roundToLong()
+                                    add("${MoneyFormatter.formatCents(unitPriceCents)}/${fuelType.unit}")
+                                }
+                                if (parsedOdo != null && lastOdometerKm != null && parsedOdo > lastOdometerKm) {
+                                    add("+${FuelCalculator.formatKm(parsedOdo - lastOdometerKm)} seit letztem Tanken")
+                                }
+                            }
+                            if (infoParts.isNotEmpty()) {
+                                Text(
+                                    text = infoParts.joinToString(" · "),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Voll getankt",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                Switch(
+                                    checked = isFullTank,
+                                    onCheckedChange = { isFullTank = it }
+                                )
+                            }
                         }
                     }
                 }
@@ -356,6 +491,16 @@ fun TransactionEditorSheet(
                                 return@Button
                             }
                             val ymKey = DateFormatter.formatYearMonthKey(YearMonth.from(selectedDate))
+                            val savedFuelQty = if (showFuelSection) {
+                                FuelCalculator.parseDecimalToHundredths(fuelQuantityText)
+                            } else null
+                            val savedOdometer = if (showFuelSection) {
+                                odometerText.toIntOrNull()?.takeIf { it > 0 }
+                            } else null
+                            val savedFuelType = if (showFuelSection && (savedFuelQty != null || savedOdometer != null)) {
+                                fuelType
+                            } else null
+
                             val saved = TransactionEntity(
                                 id = existing?.id ?: 0L,
                                 title = title.trim(),
@@ -369,7 +514,11 @@ fun TransactionEditorSheet(
                                 occurrenceKey = existing?.occurrenceKey,
                                 isSkipped = false,
                                 isManuallyEdited = existing != null &&
-                                    (existing.recurringRuleId != null || existing.isManuallyEdited)
+                                    (existing.recurringRuleId != null || existing.isManuallyEdited),
+                                fuelType = savedFuelType,
+                                fuelQuantityHundredths = savedFuelQty,
+                                odometerKm = savedOdometer,
+                                isFullTank = if (showFuelSection) isFullTank else true
                             )
                             onSave(saved)
                         },

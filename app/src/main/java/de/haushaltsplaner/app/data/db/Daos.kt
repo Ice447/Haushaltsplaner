@@ -23,6 +23,12 @@ interface CategoryDao {
     @Query("SELECT COUNT(*) FROM categories")
     suspend fun count(): Int
 
+    @Query("SELECT COUNT(*) FROM categories WHERE isFuelCategory = 1")
+    suspend fun countFuelCategories(): Int
+
+    @Query("UPDATE categories SET isFuelCategory = :isFuel WHERE id = :id")
+    suspend fun setFuelCategory(id: Long, isFuel: Boolean)
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(category: CategoryEntity): Long
 
@@ -127,6 +133,20 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transactions ORDER BY id ASC")
     suspend fun getAll(): List<TransactionEntity>
+
+    @Transaction
+    @Query(
+        """
+        SELECT * FROM transactions
+        WHERE isSkipped = 0
+          AND (fuelQuantityHundredths IS NOT NULL OR odometerKm IS NOT NULL OR fuelType IS NOT NULL)
+        ORDER BY dateEpochDay ASC, odometerKm ASC, id ASC
+        """
+    )
+    fun observeFuelTransactions(): Flow<List<TransactionWithCategory>>
+
+    @Query("SELECT MAX(odometerKm) FROM transactions WHERE isSkipped = 0 AND odometerKm IS NOT NULL")
+    suspend fun getLatestOdometerKm(): Int?
 
     @Query("SELECT occurrenceKey FROM transactions WHERE yearMonth = :yearMonth AND occurrenceKey IS NOT NULL")
     suspend fun getOccurrenceKeysForMonth(yearMonth: String): List<String>

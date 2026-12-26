@@ -65,6 +65,7 @@ import de.haushaltsplaner.app.ui.components.TransactionEditorSheet
 import de.haushaltsplaner.app.ui.screens.BackupExportScreen
 import de.haushaltsplaner.app.ui.screens.CategoriesScreen
 import de.haushaltsplaner.app.ui.screens.DashboardScreen
+import de.haushaltsplaner.app.ui.screens.FuelSettingsScreen
 import de.haushaltsplaner.app.ui.screens.MoreScreen
 import de.haushaltsplaner.app.ui.screens.RecurringScreen
 import de.haushaltsplaner.app.ui.screens.StatisticsScreen
@@ -77,6 +78,7 @@ sealed class AppRoute(val route: String, val label: String, val icon: ImageVecto
     data object Recurring : AppRoute("recurring", "Fixkosten", Icons.Rounded.Repeat)
     data object More : AppRoute("more", "Mehr", Icons.Rounded.Menu)
     data object Categories : AppRoute("categories", "Kategorien")
+    data object FuelSettings : AppRoute("fuel_settings", "Tanken & Fahrzeug")
     data object Statistics : AppRoute("statistics", "Statistiken")
     data object Backup : AppRoute("backup", "Backup & Export")
 }
@@ -111,6 +113,8 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
     val overallBudgetCents by viewModel.overallBudgetCents.collectAsStateWithLifecycle()
     val trendPoints by viewModel.trendPoints.collectAsStateWithLifecycle()
     val yearExpenseBreakdown by viewModel.yearExpenseBreakdown.collectAsStateWithLifecycle()
+    val fuelAnalytics by viewModel.fuelAnalytics.collectAsStateWithLifecycle()
+    val latestOdometerKm by viewModel.latestOdometerKm.collectAsStateWithLifecycle()
 
     var editingTransaction by remember { mutableStateOf<TransactionEntity?>(null) }
     var isTransactionSheetOpen by remember { mutableStateOf(false) }
@@ -146,6 +150,9 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
             existing = editingTransaction,
             defaultMonth = selectedMonth,
             categories = categories,
+            fuelTrackingEnabled = userPreferences.fuelTrackingEnabled,
+            defaultFuelType = userPreferences.defaultFuelType,
+            lastOdometerKm = latestOdometerKm,
             onDismiss = { isTransactionSheetOpen = false },
             onSave = { tx ->
                 viewModel.saveTransaction(tx)
@@ -340,6 +347,8 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
                     recentTransactions = monthTransactions,
                     dashboardConfig = userPreferences.dashboardConfig,
                     trendPoints = trendPoints,
+                    fuelAnalytics = fuelAnalytics,
+                    vehicleName = userPreferences.vehicleName,
                     onPreviousMonth = viewModel::previousMonth,
                     onNextMonth = viewModel::nextMonth,
                     onJumpToCurrentMonth = viewModel::jumpToCurrentMonth,
@@ -386,8 +395,28 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
                     onOpenDashboardCustomize = { isDashboardCustomizeOpen = true },
                     onSetOverallBudget = viewModel::setOverallMonthlyBudget,
                     onOpenCategories = { navController.navigate(AppRoute.Categories.route) },
+                    onOpenFuelSettings = { navController.navigate(AppRoute.FuelSettings.route) },
                     onOpenStatistics = { navController.navigate(AppRoute.Statistics.route) },
                     onOpenBackup = { navController.navigate(AppRoute.Backup.route) }
+                )
+            }
+            composable(
+                route = AppRoute.FuelSettings.route,
+                enterTransition = { subEnterTransition },
+                exitTransition = { subExitTransition },
+                popEnterTransition = { subPopEnterTransition },
+                popExitTransition = { subPopExitTransition }
+            ) {
+                FuelSettingsScreen(
+                    preferences = userPreferences,
+                    categories = categories,
+                    fuelAnalytics = fuelAnalytics,
+                    onSetFuelTrackingEnabled = viewModel::setFuelTrackingEnabled,
+                    onSetDefaultFuelType = viewModel::setDefaultFuelType,
+                    onSetVehicleName = viewModel::setVehicleName,
+                    onUpdateDashboardConfig = viewModel::updateDashboardConfig,
+                    onSetCategoryFuelFlag = viewModel::setCategoryFuelFlag,
+                    onBack = { navController.popBackStack() }
                 )
             }
             composable(
@@ -416,6 +445,8 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
                     monthlySummary = summary,
                     trendPoints = trendPoints,
                     yearExpenseBreakdown = yearExpenseBreakdown,
+                    fuelAnalytics = fuelAnalytics,
+                    vehicleName = userPreferences.vehicleName,
                     onBack = { navController.popBackStack() }
                 )
             }

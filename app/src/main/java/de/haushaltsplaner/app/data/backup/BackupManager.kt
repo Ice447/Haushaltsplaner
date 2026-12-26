@@ -10,6 +10,7 @@ import de.haushaltsplaner.app.data.db.RecurringRuleEntity
 import de.haushaltsplaner.app.data.db.TransactionEntity
 import de.haushaltsplaner.app.data.db.TransactionWithCategory
 import de.haushaltsplaner.app.data.model.CustomIntervalUnit
+import de.haushaltsplaner.app.data.model.FuelType
 import de.haushaltsplaner.app.data.model.RecurrenceFrequency
 import de.haushaltsplaner.app.data.model.ThemeMode
 import de.haushaltsplaner.app.data.model.TransactionType
@@ -40,7 +41,8 @@ data class CategoryBackup(
     val colorArgb: Long,
     val monthlyBudgetCents: Long? = null,
     val isArchived: Boolean = false,
-    val sortOrder: Int = 0
+    val sortOrder: Int = 0,
+    val isFuelCategory: Boolean = false
 )
 
 @Serializable
@@ -73,7 +75,11 @@ data class TransactionBackup(
     val recurringRuleId: Long? = null,
     val occurrenceKey: String? = null,
     val isSkipped: Boolean = false,
-    val isManuallyEdited: Boolean = false
+    val isManuallyEdited: Boolean = false,
+    val fuelType: String? = null,
+    val fuelQuantityHundredths: Long? = null,
+    val odometerKm: Int? = null,
+    val isFullTank: Boolean = true
 )
 
 @Serializable
@@ -149,7 +155,8 @@ class BackupManager(
                 colorArgb = it.colorArgb,
                 monthlyBudgetCents = it.monthlyBudgetCents,
                 isArchived = it.isArchived,
-                sortOrder = it.sortOrder
+                sortOrder = it.sortOrder,
+                isFuelCategory = it.isFuelCategory
             )
         }
         val rules = repository.getAllRecurringRules().map {
@@ -182,7 +189,11 @@ class BackupManager(
                 recurringRuleId = it.recurringRuleId,
                 occurrenceKey = it.occurrenceKey,
                 isSkipped = it.isSkipped,
-                isManuallyEdited = it.isManuallyEdited
+                isManuallyEdited = it.isManuallyEdited,
+                fuelType = it.fuelType?.name,
+                fuelQuantityHundredths = it.fuelQuantityHundredths,
+                odometerKm = it.odometerKm,
+                isFullTank = it.isFullTank
             )
         }
         val prefs = preferencesStore?.preferences?.value
@@ -215,7 +226,8 @@ class BackupManager(
                 colorArgb = it.colorArgb,
                 monthlyBudgetCents = it.monthlyBudgetCents,
                 isArchived = it.isArchived,
-                sortOrder = it.sortOrder
+                sortOrder = it.sortOrder,
+                isFuelCategory = it.isFuelCategory
             )
         }
         val rules = payload.recurringRules.map {
@@ -250,7 +262,11 @@ class BackupManager(
                 recurringRuleId = it.recurringRuleId,
                 occurrenceKey = it.occurrenceKey,
                 isSkipped = it.isSkipped,
-                isManuallyEdited = it.isManuallyEdited
+                isManuallyEdited = it.isManuallyEdited,
+                fuelType = it.fuelType?.let { ft -> FuelType.entries.firstOrNull { e -> e.name == ft } },
+                fuelQuantityHundredths = it.fuelQuantityHundredths,
+                odometerKm = it.odometerKm,
+                isFullTank = it.isFullTank
             )
         }
         val settings = AppSettingsEntity(

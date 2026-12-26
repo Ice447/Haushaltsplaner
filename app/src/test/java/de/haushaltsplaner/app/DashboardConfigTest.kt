@@ -27,6 +27,7 @@ class DashboardConfigTest {
                 DashboardWidget.RECENT_TRANSACTIONS,
                 DashboardWidget.SUMMARY,
                 DashboardWidget.TREND_MINI,
+                DashboardWidget.FUEL_OVERVIEW,
                 DashboardWidget.BUDGET,
                 DashboardWidget.CATEGORY_CHART
             ),

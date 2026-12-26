@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.LocalGasStation
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
@@ -60,6 +61,7 @@ fun MoreScreen(
     onOpenDashboardCustomize: () -> Unit,
     onSetOverallBudget: (Long?) -> Unit,
     onOpenCategories: () -> Unit,
+    onOpenFuelSettings: () -> Unit,
     onOpenStatistics: () -> Unit,
     onOpenBackup: () -> Unit,
     modifier: Modifier = Modifier
@@ -171,6 +173,16 @@ fun MoreScreen(
                     title = "Kategorien & Budgets",
                     subtitle = "Eigene Kategorien, Icons und Limits verwalten",
                     onClick = onOpenCategories
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                )
+                MenuRow(
+                    icon = Icons.Rounded.LocalGasStation,
+                    title = "Tanken & Fahrzeug",
+                    subtitle = "Kraftstoff, Verbrauch, Kilometer-Graph & Kategorien",
+                    onClick = onOpenFuelSettings
                 )
                 HorizontalDivider(
                     modifier = Modifier.padding(horizontal = 16.dp),

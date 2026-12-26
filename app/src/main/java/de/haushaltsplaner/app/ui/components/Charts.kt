@@ -25,7 +25,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -239,5 +241,139 @@ private fun LegendDot(color: Color, label: String) {
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+data class LineChartPoint(
+    val value: Float,
+    val label: String
+)
+
+@Composable
+fun MetricLineChart(
+    points: List<LineChartPoint>,
+    lineColor: Color,
+    valueFormatter: (Float) -> String,
+    modifier: Modifier = Modifier
+) {
+    if (points.isEmpty()) return
+    val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+    val surfaceColor = MaterialTheme.colorScheme.surfaceContainerLow
+
+    val rawMin = points.minOf { it.value }
+    val rawMax = points.maxOf { it.value }
+    val padding = ((rawMax - rawMin) * 0.15f).let { if (it <= 0f) max(rawMax * 0.1f, 1f) else it }
+    val minVal = (rawMin - padding).coerceAtLeast(0f)
+    val maxVal = rawMax + padding
+    val range = (maxVal - minVal).coerceAtLeast(0.001f)
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = valueFormatter(rawMax),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = "${points.size} Einträge",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(140.dp)
+        ) {
+            for (i in 0..2) {
+                val y = size.height * (i / 2f)
+                drawLine(
+                    color = gridColor,
+                    start = Offset(0f, y),
+                    end = Offset(size.width, y),
+                    strokeWidth = 1.dp.toPx()
+                )
+            }
+
+            val padX = 8.dp.toPx()
+            val usableW = (size.width - padX * 2f).coerceAtLeast(1f)
+            val usableH = (size.height - 16.dp.toPx()).coerceAtLeast(1f)
+
+            val coords = points.mapIndexed { index, pt ->
+                val x = if (points.size == 1) {
+                    size.width / 2f
+                } else {
+                    padX + (index.toFloat() / (points.size - 1).toFloat()) * usableW
+                }
+                val norm = ((pt.value - minVal) / range).coerceIn(0f, 1f)
+                val y = 8.dp.toPx() + (1f - norm) * usableH
+                Offset(x, y)
+            }
+
+            if (coords.size >= 2) {
+                val areaPath = Path().apply {
+                    moveTo(coords.first().x, size.height)
+                    coords.forEach { lineTo(it.x, it.y) }
+                    lineTo(coords.last().x, size.height)
+                    close()
+                }
+                drawPath(
+                    path = areaPath,
+                    color = lineColor.copy(alpha = 0.14f)
+                )
+
+                val linePath = Path().apply {
+                    moveTo(coords.first().x, coords.first().y)
+                    for (i in 1 until coords.size) {
+                        lineTo(coords[i].x, coords[i].y)
+                    }
+                }
+                drawPath(
+                    path = linePath,
+                    color = lineColor,
+                    style = Stroke(
+                        width = 2.5.dp.toPx(),
+                        cap = StrokeCap.Round,
+                        join = StrokeJoin.Round
+                    )
+                )
+            }
+
+            coords.forEach { center ->
+                drawCircle(color = surfaceColor, radius = 5.dp.toPx(), center = center)
+                drawCircle(color = lineColor, radius = 3.5.dp.toPx(), center = center)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = points.first().label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = "Min: ${valueFormatter(rawMin)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (points.size >= 2) {
+                Text(
+                    text = points.last().label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
     }
 }

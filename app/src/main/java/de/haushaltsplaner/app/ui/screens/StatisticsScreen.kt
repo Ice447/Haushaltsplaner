@@ -43,10 +43,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.haushaltsplaner.app.domain.CategoryBreakdown
 import de.haushaltsplaner.app.domain.DateFormatter
+import de.haushaltsplaner.app.domain.FuelAnalytics
 import de.haushaltsplaner.app.domain.MoneyFormatter
 import de.haushaltsplaner.app.domain.MonthlySummary
 import de.haushaltsplaner.app.domain.MonthlyTrendPoint
 import de.haushaltsplaner.app.ui.components.CategoryIcons
+import de.haushaltsplaner.app.ui.components.FuelOverviewCard
 import de.haushaltsplaner.app.ui.components.MonthlyTrendBarChart
 import java.time.YearMonth
 import kotlin.math.roundToInt
@@ -58,6 +60,8 @@ fun StatisticsScreen(
     monthlySummary: MonthlySummary,
     trendPoints: List<MonthlyTrendPoint>,
     yearExpenseBreakdown: List<CategoryBreakdown>,
+    fuelAnalytics: FuelAnalytics = FuelAnalytics(),
+    vehicleName: String = "",
     onBack: () -> Unit
 ) {
     var periodIndex by remember { mutableIntStateOf(0) } // 0 = Monat, 1 = Jahr
@@ -210,6 +214,15 @@ fun StatisticsScreen(
                             }
                         }
                     }
+                }
+            }
+
+            if (fuelAnalytics.entryCount > 0) {
+                item {
+                    FuelOverviewCard(
+                        analytics = fuelAnalytics,
+                        vehicleName = vehicleName
+                    )
                 }
             }
         }
