@@ -132,7 +132,14 @@ class WebDavClient(
 
     private fun exceptionMessage(err: Throwable): String = when (err) {
         is IllegalArgumentException -> err.message ?: "Ungültige WebDAV-Konfiguration."
-        is SSLException -> "SSL/TLS-Fehler. Bitte HTTPS-Zertifikat des Servers prüfen."
+        is SSLException -> {
+            val detail = err.localizedMessage?.takeIf { it.isNotBlank() }
+            if (detail != null) {
+                "SSL/TLS-Fehler: $detail"
+            } else {
+                "SSL/TLS-Fehler. Bitte HTTPS-Zertifikat des Servers prüfen."
+            }
+        }
         is IOException -> "Verbindung fehlgeschlagen: ${err.message ?: "Server nicht erreichbar"}"
         else -> err.message ?: "Unbekannter Fehler."
     }
