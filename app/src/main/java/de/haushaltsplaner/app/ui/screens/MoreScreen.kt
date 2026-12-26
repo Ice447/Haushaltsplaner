@@ -190,7 +190,7 @@ fun MoreScreen(
                 MenuRow(
                     icon = Icons.Rounded.CloudDone,
                     title = "Backup, WebDAV & Export",
-                    subtitle = "Lokales JSON, OpenCloud/WebDAV & CSV-Export",
+                    subtitle = "Lokales JSON, WebDAV-Backup & CSV-Export",
                     onClick = onOpenBackup
                 )
             }

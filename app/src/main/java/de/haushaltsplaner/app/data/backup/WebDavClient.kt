@@ -120,8 +120,8 @@ class WebDavClient(
         Credentials.basic(config.username.trim(), config.password, Charsets.UTF_8)
 
     private fun statusErrorMessage(code: Int, serverUrl: String): String = when (code) {
-        401 -> "Anmeldung fehlgeschlagen (401). Bei OpenCloud/oCIS bitte ein App-Token statt des normalen Passworts verwenden."
-        403 -> "Zugriff verweigert (403). Bitte Rechte für diesen WebDAV-Ordner/Space prüfen."
+        401 -> "Anmeldung fehlgeschlagen (401). Bitte Benutzername und Passwort bzw. App-Passwort/Token prüfen."
+        403 -> "Zugriff verweigert (403). Bitte Schreibrechte für diesen WebDAV-Ordner prüfen."
         404 -> "WebDAV-Pfad nicht gefunden (404). Bitte URL prüfen: $serverUrl"
         405 -> "Methode nicht erlaubt (405). Bitte prüfen, ob die URL eine gültige WebDAV-URL ist."
         else -> "Server-Fehler ($code)."

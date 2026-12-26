@@ -110,7 +110,7 @@ fun BackupExportScreen(
     var lastBackupFileName by remember { mutableStateOf(initialWebDav.lastBackupFileName) }
 
     var passwordVisible by remember { mutableStateOf(false) }
-    var showOpenCloudGuide by remember { mutableStateOf(false) }
+    var showWebDavGuide by remember { mutableStateOf(false) }
     var isWebDavBusy by remember { mutableStateOf(false) }
     var remoteFilesDialogList by remember { mutableStateOf<List<RemoteBackupFile>?>(null) }
     var pendingRemoteRestoreFile by remember { mutableStateOf<RemoteBackupFile?>(null) }
@@ -380,12 +380,12 @@ fun BackupExportScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "WebDAV-Backup (OpenCloud / Self-Hosted)",
+                                    text = "WebDAV-Backup",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = "Kompatibel mit OpenCloud, Nextcloud, ownCloud & jedem WebDAV-Server.",
+                                    text = "Sichere und stelle deine Backups auf einem eigenen WebDAV-Server oder Cloud-Speicher wieder her.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -403,7 +403,7 @@ fun BackupExportScreen(
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { showOpenCloudGuide = !showOpenCloudGuide }
+                                .clickable { showWebDavGuide = !showWebDavGuide }
                         ) {
                             Column(modifier = Modifier.padding(12.dp)) {
                                 Row(
@@ -418,34 +418,34 @@ fun BackupExportScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "OpenCloud-Anleitung",
+                                        text = "Einrichtung & Hinweise",
                                         style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                                         modifier = Modifier.weight(1f)
                                     )
                                     Icon(
-                                        imageVector = if (showOpenCloudGuide) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                        imageVector = if (showWebDavGuide) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSecondaryContainer
                                     )
                                 }
-                                AnimatedVisibility(visible = showOpenCloudGuide) {
+                                AnimatedVisibility(visible = showWebDavGuide) {
                                     Column(
                                         modifier = Modifier.padding(top = 8.dp),
                                         verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Text(
-                                            text = "1. In OpenCloud unter Konto → Einstellungen „WebDAV-Informationen anzeigen“ aktivieren und im Info-Panel deines Spaces die WebDAV-URL kopieren (z. B. https://cloud.example.com/remote.php/dav/spaces/<SPACE-ID>/).",
+                                            text = "1. Kopiere die WebDAV-URL deines Servers oder Cloud-Speichers (z. B. https://cloud.example.com/dav/...).",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSecondaryContainer
                                         )
                                         Text(
-                                            text = "2. Unter Einstellungen → App-Tokens ein neues App-Token erstellen.",
+                                            text = "2. Trage Benutzername und Passwort ein – viele Cloud-Dienste nutzen dafür ein separates App-Passwort oder App-Token.",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSecondaryContainer
                                         )
                                         Text(
-                                            text = "3. Benutzername und App-Token hier eintragen. Das Token wird verschlüsselt im Android Keystore gespeichert und nicht in Backups exportiert.",
+                                            text = "3. Wähle optional einen Zielordner (wird bei Bedarf automatisch angelegt). Zugangsdaten werden verschlüsselt gespeichert und nicht in Backups exportiert.",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSecondaryContainer
                                         )
@@ -457,8 +457,8 @@ fun BackupExportScreen(
                         OutlinedTextField(
                             value = serverUrl,
                             onValueChange = { serverUrl = it },
-                            label = { Text("WebDAV-URL (Server / Space)") },
-                            placeholder = { Text("https://cloud.example.com/remote.php/dav/spaces/...") },
+                            label = { Text("WebDAV-URL") },
+                            placeholder = { Text("https://cloud.example.com/dav/...") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                             modifier = Modifier.fillMaxWidth()
