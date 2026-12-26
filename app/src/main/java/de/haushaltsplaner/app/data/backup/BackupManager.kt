@@ -23,8 +23,16 @@ import de.haushaltsplaner.app.domain.MoneyFormatter
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.security.MessageDigest
 import java.time.LocalDate
 import java.time.YearMonth
+
+data class ExportedBackup(
+    val json: String,
+    val contentHash: String,
+    val transactionCount: Int,
+    val recurringRuleCount: Int
+)
 
 @Serializable
 data class BackupPayload(
@@ -120,6 +128,12 @@ object BackupSerializer {
 
     fun encode(payload: BackupPayload): String = json.encodeToString(payload)
 
+    fun contentFingerprint(payload: BackupPayload): String {
+        val normalized = json.encodeToString(payload.copy(exportedAt = ""))
+        val digest = MessageDigest.getInstance("SHA-256").digest(normalized.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }
+    }
+
     fun decode(rawJson: String): BackupPayload {
         val payload = json.decodeFromString<BackupPayload>(rawJson)
         require(payload.schemaVersion in 1..1) {
@@ -167,7 +181,9 @@ class BackupManager(
     private val repository: BudgetRepository,
     private val preferencesStore: UserPreferencesStore? = null
 ) {
-    suspend fun exportJson(): String {
+    suspend fun exportJson(): String = exportJsonWithMeta().json
+
+    suspend fun exportJsonWithMeta(): ExportedBackup {
         val categories = repository.getAllCategories().map {
             CategoryBackup(
                 id = it.id,
@@ -243,15 +259,19 @@ class BackupManager(
             dashboardConfigEncoded = prefs?.dashboardConfig?.encode()
         )
 
-        return BackupSerializer.encode(
-            BackupPayload(
-                schemaVersion = 1,
-                exportedAt = LocalDate.now().toString(),
-                categories = categories,
-                recurringRules = rules,
-                transactions = transactions,
-                settings = settings
-            )
+        val payload = BackupPayload(
+            schemaVersion = 1,
+            exportedAt = LocalDate.now().toString(),
+            categories = categories,
+            recurringRules = rules,
+            transactions = transactions,
+            settings = settings
+        )
+        return ExportedBackup(
+            json = BackupSerializer.encode(payload),
+            contentHash = BackupSerializer.contentFingerprint(payload),
+            transactionCount = transactions.size,
+            recurringRuleCount = rules.size
         )
     }
 

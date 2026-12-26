@@ -7,6 +7,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,6 +42,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,6 +53,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -68,8 +72,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import de.haushaltsplaner.app.data.backup.AutoBackupInterval
 import de.haushaltsplaner.app.data.backup.BackupManager
 import de.haushaltsplaner.app.data.backup.RemoteBackupFile
+import de.haushaltsplaner.app.data.backup.WebDavAutoBackupRetention
+import de.haushaltsplaner.app.data.backup.WebDavAutoBackupScheduler
 import de.haushaltsplaner.app.data.backup.WebDavClient
 import de.haushaltsplaner.app.data.backup.WebDavConfig
 import de.haushaltsplaner.app.data.backup.WebDavPreferencesStore
@@ -85,7 +92,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun BackupExportScreen(
     selectedMonth: YearMonth,
@@ -109,6 +116,11 @@ fun BackupExportScreen(
     var password by remember { mutableStateOf(initialWebDav.password) }
     var lastBackupMillis by remember { mutableStateOf(initialWebDav.lastBackupEpochMillis) }
     var lastBackupFileName by remember { mutableStateOf(initialWebDav.lastBackupFileName) }
+    var autoBackupInterval by remember { mutableStateOf(initialWebDav.autoBackupInterval) }
+    var autoBackupWifiOnly by remember { mutableStateOf(initialWebDav.autoBackupWifiOnly) }
+    var autoBackupRetentionCount by remember { mutableStateOf(initialWebDav.autoBackupRetentionCount) }
+    var lastAutoBackupMillis by remember { mutableStateOf(initialWebDav.lastAutoBackupEpochMillis) }
+    var lastAutoBackupStatus by remember { mutableStateOf(initialWebDav.lastAutoBackupStatus) }
 
     var passwordVisible by remember { mutableStateOf(false) }
     var showWebDavGuide by remember { mutableStateOf(false) }
@@ -123,9 +135,15 @@ fun BackupExportScreen(
             username = username.trim(),
             password = password,
             lastBackupEpochMillis = lastBackupMillis,
-            lastBackupFileName = lastBackupFileName
+            lastBackupFileName = lastBackupFileName,
+            autoBackupInterval = autoBackupInterval,
+            autoBackupWifiOnly = autoBackupWifiOnly,
+            autoBackupRetentionCount = autoBackupRetentionCount,
+            lastAutoBackupEpochMillis = lastAutoBackupMillis,
+            lastAutoBackupStatus = lastAutoBackupStatus
         )
         webDavStore.save(cfg)
+        WebDavAutoBackupScheduler.sync(context, cfg)
         cfg
     }
 
@@ -549,17 +567,18 @@ fun BackupExportScreen(
                                 scope.launch {
                                     isWebDavBusy = true
                                     runCatching {
-                                        val json = backupManager.exportJson()
+                                        val exported = backupManager.exportJsonWithMeta()
                                         val timestamp = LocalDateTime.now()
                                             .format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm"))
                                         val fileName = "haushaltsplaner-backup-$timestamp.json"
-                                        val uploadResult = webDavClient.uploadBackup(cfg, fileName, json)
-                                        uploadResult.getOrThrow() to fileName
-                                    }.onSuccess { (msg, fileName) ->
+                                        val uploadResult = webDavClient.uploadBackup(cfg, fileName, exported.json)
+                                        Triple(uploadResult.getOrThrow(), fileName, exported.contentHash)
+                                    }.onSuccess { (msg, fileName, contentHash) ->
                                         val now = System.currentTimeMillis()
-                                        webDavStore.markBackupSuccess(fileName, now)
+                                        webDavStore.markBackupSuccess(fileName, contentHash, now)
                                         lastBackupMillis = now
                                         lastBackupFileName = fileName
+                                        WebDavAutoBackupScheduler.sync(context, cfg)
                                         snackbarHostState.showSnackbar(msg)
                                     }.onFailure { err ->
                                         snackbarHostState.showSnackbar("Upload fehlgeschlagen: ${err.message}")
@@ -598,6 +617,121 @@ fun BackupExportScreen(
                             Icon(Icons.Rounded.CloudDownload, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Vom Server wiederherstellen")
+                        }
+
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                        )
+
+                        Text(
+                            text = "Automatisches Backup",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Sichert automatisch im Hintergrund, sobald sich Daten geändert haben. Manuelle Backups werden nie gelöscht.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        Text(
+                            text = "Intervall",
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            AutoBackupInterval.entries.forEach { interval ->
+                                FilterChip(
+                                    selected = autoBackupInterval == interval,
+                                    onClick = {
+                                        autoBackupInterval = interval
+                                        buildAndSaveConfig()
+                                    },
+                                    label = { Text(interval.label) }
+                                )
+                            }
+                        }
+
+                        AnimatedVisibility(visible = autoBackupInterval != AutoBackupInterval.OFF) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Nur im WLAN",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                        Text(
+                                            text = "Spart mobiles Datenvolumen",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Switch(
+                                        checked = autoBackupWifiOnly,
+                                        onCheckedChange = { checked ->
+                                            autoBackupWifiOnly = checked
+                                            buildAndSaveConfig()
+                                        }
+                                    )
+                                }
+
+                                Text(
+                                    text = "Auto-Backups behalten",
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    WebDavAutoBackupRetention.RETENTION_OPTIONS.forEach { count ->
+                                        val label = if (count == 0) "Alle" else "$count"
+                                        FilterChip(
+                                            selected = autoBackupRetentionCount == count,
+                                            onClick = {
+                                                autoBackupRetentionCount = count
+                                                buildAndSaveConfig()
+                                            },
+                                            label = { Text(label) }
+                                        )
+                                    }
+                                }
+
+                                if (serverUrl.isBlank() || username.isBlank() || password.isBlank()) {
+                                    Text(
+                                        text = "Bitte oben zuerst WebDAV-URL, Benutzername und Passwort eintragen, damit der Zeitplan aktiv wird.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            }
+                        }
+
+                        if (lastAutoBackupMillis != null || !lastAutoBackupStatus.isNullOrBlank()) {
+                            val formattedAutoTime = remember(lastAutoBackupMillis) {
+                                lastAutoBackupMillis?.let { millis ->
+                                    val dt = LocalDateTime.ofInstant(
+                                        Instant.ofEpochMilli(millis),
+                                        ZoneId.systemDefault()
+                                    )
+                                    dt.format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"))
+                                }
+                            }
+                            val statusText = listOfNotNull(
+                                formattedAutoTime?.let { "Letzter Lauf: $it" },
+                                lastAutoBackupStatus
+                            ).joinToString(" · ")
+                            Text(
+                                text = statusText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }

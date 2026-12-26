@@ -3,6 +3,7 @@ package de.haushaltsplaner.app
 import android.app.Application
 import de.haushaltsplaner.app.data.BudgetRepository
 import de.haushaltsplaner.app.data.UserPreferencesStore
+import de.haushaltsplaner.app.data.backup.WebDavAutoBackupScheduler
 import de.haushaltsplaner.app.data.db.AppDatabase
 
 class AppContainer(application: Application) {
@@ -18,5 +19,6 @@ class HaushaltsplanerApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        WebDavAutoBackupScheduler.sync(this)
     }
 }

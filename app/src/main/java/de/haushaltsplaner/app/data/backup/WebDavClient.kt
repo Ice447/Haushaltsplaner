@@ -265,4 +265,23 @@ class WebDavClient(
                 throw IllegalStateException(exceptionMessage(err), err)
             }
         }
+
+    suspend fun deleteBackup(config: WebDavConfig, fileName: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val fileUrl = WebDavPathHelper.buildFileUrl(config.serverUrl, config.remoteFolder, fileName)
+                val req = Request.Builder()
+                    .url(fileUrl)
+                    .header("Authorization", authHeader(config))
+                    .delete()
+                    .build()
+                httpClient.newCall(req).execute().use { resp ->
+                    if (resp.code !in listOf(200, 202, 204, 404)) {
+                        error(statusErrorMessage(resp.code, fileUrl))
+                    }
+                }
+            }.recoverCatching { err ->
+                throw IllegalStateException(exceptionMessage(err), err)
+            }
+        }
 }

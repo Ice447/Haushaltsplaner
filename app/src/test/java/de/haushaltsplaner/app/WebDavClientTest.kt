@@ -1,8 +1,16 @@
 package de.haushaltsplaner.app
 
+import de.haushaltsplaner.app.data.backup.BackupPayload
+import de.haushaltsplaner.app.data.backup.BackupSerializer
+import de.haushaltsplaner.app.data.backup.CategoryBackup
+import de.haushaltsplaner.app.data.backup.RemoteBackupFile
+import de.haushaltsplaner.app.data.backup.TransactionBackup
+import de.haushaltsplaner.app.data.backup.WebDavAutoBackupRetention
 import de.haushaltsplaner.app.data.backup.WebDavPathHelper
 import de.haushaltsplaner.app.data.backup.WebDavXmlParser
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -81,5 +89,96 @@ class WebDavClientTest {
         assertEquals("Mein Backup.json", files[0].fileName)
         assertEquals(2048L, files[0].sizeBytes)
         assertTrue(files[0].lastModified == null)
+    }
+
+    @Test
+    fun identifiesAutoBackupFilesOnly() {
+        assertTrue(WebDavAutoBackupRetention.isAutoBackupFile("haushaltsplaner-auto-2026-12-26_14-00.json"))
+        assertFalse(WebDavAutoBackupRetention.isAutoBackupFile("haushaltsplaner-backup-2026-12-26_14-00.json"))
+        assertFalse(WebDavAutoBackupRetention.isAutoBackupFile("other.json"))
+        assertFalse(WebDavAutoBackupRetention.isAutoBackupFile("haushaltsplaner-auto-2026-12-26.txt"))
+    }
+
+    @Test
+    fun retentionDeletesOldestAutoBackupsAndProtectsManualAndNewFiles() {
+        val autoFiles = (1..16).map { day ->
+            val name = "haushaltsplaner-auto-2026-12-%02d_10-00.json".format(day)
+            RemoteBackupFile(fileName = name, href = "/dav/$name", sizeBytes = 100L, lastModified = null)
+        }
+        val manual = RemoteBackupFile(
+            fileName = "haushaltsplaner-backup-2026-11-01_10-00.json",
+            href = "/dav/manual.json",
+            sizeBytes = 200L,
+            lastModified = null
+        )
+        val foreign = RemoteBackupFile(
+            fileName = "notiz.json",
+            href = "/dav/notiz.json",
+            sizeBytes = 50L,
+            lastModified = null
+        )
+        val allFiles = autoFiles + manual + foreign
+
+        val toDelete = WebDavAutoBackupRetention.filesToDelete(
+            files = allFiles,
+            keepCount = 14,
+            newlyUploadedFileName = "haushaltsplaner-auto-2026-12-16_10-00.json"
+        )
+        assertEquals(
+            listOf(
+                "haushaltsplaner-auto-2026-12-02_10-00.json",
+                "haushaltsplaner-auto-2026-12-01_10-00.json"
+            ),
+            toDelete.map { it.fileName }
+        )
+
+        // When newly uploaded file is not yet listed, keep 13 existing + 1 new = 14 total.
+        val toDeleteNotListed = WebDavAutoBackupRetention.filesToDelete(
+            files = allFiles,
+            keepCount = 14,
+            newlyUploadedFileName = "haushaltsplaner-auto-2026-12-17_10-00.json"
+        )
+        assertEquals(3, toDeleteNotListed.size)
+        assertEquals("haushaltsplaner-auto-2026-12-03_10-00.json", toDeleteNotListed.first().fileName)
+
+        // keepCount = 0 means keep all
+        assertTrue(WebDavAutoBackupRetention.filesToDelete(allFiles, keepCount = 0).isEmpty())
+    }
+
+    @Test
+    fun contentFingerprintIgnoresExportedAtButDetectsDataChanges() {
+        val category = CategoryBackup(
+            id = 1L,
+            name = "Lebensmittel",
+            type = "EXPENSE",
+            iconKey = "shopping_cart",
+            colorArgb = 0xFF10B981
+        )
+        val tx = TransactionBackup(
+            id = 10L,
+            title = "Einkauf",
+            amountCents = 2500L,
+            type = "EXPENSE",
+            categoryId = 1L,
+            dateEpochDay = 20000L,
+            yearMonth = "2026-12"
+        )
+        val p1 = BackupPayload(
+            exportedAt = "2026-12-25",
+            categories = listOf(category),
+            recurringRules = emptyList(),
+            transactions = listOf(tx)
+        )
+        val p2 = p1.copy(exportedAt = "2026-12-26")
+        val p3 = p1.copy(transactions = listOf(tx.copy(amountCents = 2600L)))
+
+        assertEquals(
+            BackupSerializer.contentFingerprint(p1),
+            BackupSerializer.contentFingerprint(p2)
+        )
+        assertNotEquals(
+            BackupSerializer.contentFingerprint(p1),
+            BackupSerializer.contentFingerprint(p3)
+        )
     }
 }
