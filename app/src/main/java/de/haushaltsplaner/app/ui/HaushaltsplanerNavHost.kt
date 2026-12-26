@@ -27,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -263,13 +264,21 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
                             .clip(RoundedCornerShape(2.dp))
                             .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f))
                     )
-                    NavigationBar {
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        tonalElevation = 0.dp
+                    ) {
                         bottomTabs.forEach { tab ->
                             NavigationBarItem(
                                 selected = currentRoute == tab.route,
                                 onClick = { navigateTab(tab.route) },
                                 icon = { Icon(tab.icon!!, contentDescription = tab.label) },
-                                label = { Text(tab.label) }
+                                label = { Text(tab.label) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    selectedTextColor = MaterialTheme.colorScheme.onSurface
+                                )
                             )
                         }
                     }
@@ -282,8 +291,9 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
                     Box(modifier = swipeUpModifier) {
                         FloatingActionButton(
                             onClick = openNewTransaction,
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
+                            shape = RoundedCornerShape(16.dp),
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                         ) {
                             Icon(Icons.Rounded.Add, contentDescription = "Neue Buchung")
                         }
@@ -295,8 +305,9 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
                             editingRecurring = null
                             isRecurringSheetOpen = true
                         },
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
+                        shape = RoundedCornerShape(16.dp),
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = "Neuer Dauerposten")
                     }

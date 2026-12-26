@@ -1,6 +1,7 @@
 package de.haushaltsplaner.app.data
 
 import android.content.Context
+import de.haushaltsplaner.app.data.model.AppColorPalette
 import de.haushaltsplaner.app.data.model.DashboardWidget
 import de.haushaltsplaner.app.data.model.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -104,6 +105,9 @@ data class DashboardConfig(
 
 data class UserPreferences(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val dynamicColor: Boolean = true,
+    val colorPalette: AppColorPalette = AppColorPalette.GOOGLE_BLUE,
+    val amoledDark: Boolean = false,
     val dashboardConfig: DashboardConfig = DashboardConfig()
 )
 
@@ -116,14 +120,40 @@ class UserPreferencesStore(context: Context) {
     private fun readFromPrefs(): UserPreferences {
         val rawTheme = prefs.getString(KEY_THEME_MODE, ThemeMode.SYSTEM.name)
         val themeMode = ThemeMode.entries.firstOrNull { it.name == rawTheme } ?: ThemeMode.SYSTEM
+        val dynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, true)
+        val rawPalette = prefs.getString(KEY_COLOR_PALETTE, AppColorPalette.GOOGLE_BLUE.name)
+        val colorPalette = AppColorPalette.entries.firstOrNull { it.name == rawPalette }
+            ?: AppColorPalette.GOOGLE_BLUE
+        val amoledDark = prefs.getBoolean(KEY_AMOLED_DARK, false)
         val rawDashboard = prefs.getString(KEY_DASHBOARD_CONFIG, null)
         val dashboardConfig = DashboardConfig.decode(rawDashboard)
-        return UserPreferences(themeMode = themeMode, dashboardConfig = dashboardConfig)
+        return UserPreferences(
+            themeMode = themeMode,
+            dynamicColor = dynamicColor,
+            colorPalette = colorPalette,
+            amoledDark = amoledDark,
+            dashboardConfig = dashboardConfig
+        )
     }
 
     fun setThemeMode(mode: ThemeMode) {
         prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
         _preferences.value = _preferences.value.copy(themeMode = mode)
+    }
+
+    fun setDynamicColor(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_DYNAMIC_COLOR, enabled).apply()
+        _preferences.value = _preferences.value.copy(dynamicColor = enabled)
+    }
+
+    fun setColorPalette(palette: AppColorPalette) {
+        prefs.edit().putString(KEY_COLOR_PALETTE, palette.name).apply()
+        _preferences.value = _preferences.value.copy(colorPalette = palette)
+    }
+
+    fun setAmoledDark(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AMOLED_DARK, enabled).apply()
+        _preferences.value = _preferences.value.copy(amoledDark = enabled)
     }
 
     fun updateDashboardConfig(transform: (DashboardConfig) -> DashboardConfig) {
@@ -141,6 +171,9 @@ class UserPreferencesStore(context: Context) {
     fun replaceAll(preferences: UserPreferences) {
         prefs.edit()
             .putString(KEY_THEME_MODE, preferences.themeMode.name)
+            .putBoolean(KEY_DYNAMIC_COLOR, preferences.dynamicColor)
+            .putString(KEY_COLOR_PALETTE, preferences.colorPalette.name)
+            .putBoolean(KEY_AMOLED_DARK, preferences.amoledDark)
             .putString(KEY_DASHBOARD_CONFIG, preferences.dashboardConfig.encode())
             .apply()
         _preferences.value = preferences
@@ -149,6 +182,9 @@ class UserPreferencesStore(context: Context) {
     companion object {
         private const val PREFS_NAME = "haushaltsplaner_prefs"
         private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_DYNAMIC_COLOR = "dynamic_color"
+        private const val KEY_COLOR_PALETTE = "color_palette"
+        private const val KEY_AMOLED_DARK = "amoled_dark"
         private const val KEY_DASHBOARD_CONFIG = "dashboard_config"
     }
 }

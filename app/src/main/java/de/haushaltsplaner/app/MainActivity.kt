@@ -42,7 +42,12 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
 
-            HaushaltsplanerTheme(darkTheme = isDarkTheme) {
+            HaushaltsplanerTheme(
+                darkTheme = isDarkTheme,
+                dynamicColor = userPreferences.dynamicColor,
+                colorPalette = userPreferences.colorPalette,
+                amoledDark = userPreferences.amoledDark
+            ) {
                 HaushaltsplanerNavHost(viewModel = mainViewModel)
             }
         }
