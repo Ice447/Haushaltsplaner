@@ -139,7 +139,12 @@ interface TransactionDao {
         """
         SELECT * FROM transactions
         WHERE isSkipped = 0
-          AND (fuelQuantityHundredths IS NOT NULL OR odometerKm IS NOT NULL OR fuelType IS NOT NULL)
+          AND (
+              fuelQuantityHundredths IS NOT NULL
+              OR odometerKm IS NOT NULL
+              OR fuelType IS NOT NULL
+              OR tripDistanceTenthsKm IS NOT NULL
+          )
         ORDER BY dateEpochDay ASC, odometerKm ASC, id ASC
         """
     )

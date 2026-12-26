@@ -114,9 +114,10 @@ fun FuelOverviewCard(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
+                                    val prefix = if (analytics.isEstimatedFromPartialRefuels) "≈ " else ""
                                     Text(
                                         text = analytics.averageConsumptionPer100Km?.let {
-                                            FuelCalculator.formatConsumption(it, analytics.primaryUnit)
+                                            "$prefix${FuelCalculator.formatConsumption(it, analytics.primaryUnit)}"
                                         } ?: "–",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
@@ -140,9 +141,10 @@ fun FuelOverviewCard(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
+                                    val prefix = if (analytics.isEstimatedFromPartialRefuels) "≈ " else ""
                                     Text(
                                         text = analytics.averageCostPer100KmCents?.let {
-                                            MoneyFormatter.formatCents(it)
+                                            "$prefix${MoneyFormatter.formatCents(it)}"
                                         } ?: "–",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
@@ -156,10 +158,29 @@ fun FuelOverviewCard(
                     }
                 }
 
+                if (analytics.isEstimatedFromPartialRefuels) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Schätzwert aus Teilbetankungen (genauere Werte bei Volltankung).",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                if (analytics.detectedGapCount > 0) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    val gapWord = if (analytics.detectedGapCount == 1) "Lücke" else "Lücken"
+                    Text(
+                        text = "${analytics.detectedGapCount} $gapWord im Kilometerstand automatisch erkannt & für Ø ignoriert.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
                 if (analytics.averageConsumptionPer100Km == null && (showConsumption || showCostPer100Km)) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Für Verbrauch & Kosten/100 km mindestens 2 Volltankungen mit Kilometerstand eintragen.",
+                        text = "Trage die gefahrene Strecke oder mindestens 2 Tankvorgänge mit Kilometerstand ein (auch Teilbetankungen).",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

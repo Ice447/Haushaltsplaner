@@ -91,7 +91,9 @@ data class TransactionEntity(
     val fuelType: FuelType? = null,
     val fuelQuantityHundredths: Long? = null,
     val odometerKm: Int? = null,
-    val isFullTank: Boolean = true
+    val isFullTank: Boolean = true,
+    val tripDistanceTenthsKm: Int? = null,
+    val missedPreviousRefuel: Boolean = false
 )
 
 @Entity(tableName = "app_settings")

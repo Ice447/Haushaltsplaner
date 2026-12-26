@@ -211,8 +211,18 @@ fun TransactionRow(
                     val typeLabel = tx.fuelType?.label?.let { " $it" }.orEmpty()
                     add("$qty$typeLabel")
                 }
+                if (tx.tripDistanceTenthsKm != null) {
+                    add(FuelCalculator.formatTripKmTenths(tx.tripDistanceTenthsKm))
+                }
                 if (tx.odometerKm != null) {
                     add(FuelCalculator.formatKm(tx.odometerKm))
+                }
+                val hasFuelData = tx.fuelQuantityHundredths != null || tx.odometerKm != null || tx.tripDistanceTenthsKm != null
+                if (hasFuelData && !tx.isFullTank) {
+                    add("Teiltank")
+                }
+                if (hasFuelData && tx.missedPreviousRefuel) {
+                    add("Lücke")
                 }
                 if (tx.note.isNotBlank()) add(tx.note)
             }

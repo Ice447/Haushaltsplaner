@@ -83,7 +83,9 @@ data class TransactionBackup(
     val fuelType: String? = null,
     val fuelQuantityHundredths: Long? = null,
     val odometerKm: Int? = null,
-    val isFullTank: Boolean = true
+    val isFullTank: Boolean = true,
+    val tripDistanceTenthsKm: Int? = null,
+    val missedPreviousRefuel: Boolean = false
 )
 
 @Serializable
@@ -213,7 +215,9 @@ class BackupManager(
                 fuelType = it.fuelType?.name,
                 fuelQuantityHundredths = it.fuelQuantityHundredths,
                 odometerKm = it.odometerKm,
-                isFullTank = it.isFullTank
+                isFullTank = it.isFullTank,
+                tripDistanceTenthsKm = it.tripDistanceTenthsKm,
+                missedPreviousRefuel = it.missedPreviousRefuel
             )
         }
         val prefs = preferencesStore?.preferences?.value
@@ -302,7 +306,9 @@ class BackupManager(
                 fuelType = it.fuelType?.let { ft -> FuelType.entries.firstOrNull { e -> e.name == ft } },
                 fuelQuantityHundredths = it.fuelQuantityHundredths,
                 odometerKm = it.odometerKm,
-                isFullTank = it.isFullTank
+                isFullTank = it.isFullTank,
+                tripDistanceTenthsKm = it.tripDistanceTenthsKm,
+                missedPreviousRefuel = it.missedPreviousRefuel
             )
         }
         val settings = AppSettingsEntity(
