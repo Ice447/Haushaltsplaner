@@ -1,6 +1,21 @@
 package de.haushaltsplaner.app.ui
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Dashboard
@@ -24,8 +39,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -35,6 +57,7 @@ import androidx.navigation.compose.rememberNavController
 import de.haushaltsplaner.app.data.backup.BackupManager
 import de.haushaltsplaner.app.data.db.RecurringRuleEntity
 import de.haushaltsplaner.app.data.db.TransactionEntity
+import de.haushaltsplaner.app.data.model.AnimationSpeed
 import de.haushaltsplaner.app.ui.components.DashboardCustomizeSheet
 import de.haushaltsplaner.app.ui.components.RecurringEditorSheet
 import de.haushaltsplaner.app.ui.components.TransactionEditorSheet
@@ -159,6 +182,35 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
         )
     }
 
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val swipeUpThresholdPx = remember(density) { with(density) { 36.dp.toPx() } }
+    val animMs = AnimationSpeed.FAST.durationMs
+
+    val openNewTransaction: () -> Unit = {
+        editingTransaction = null
+        isTransactionSheetOpen = true
+    }
+
+    val swipeUpModifier = Modifier.pointerInput(swipeUpThresholdPx) {
+        var dragY = 0f
+        var triggered = false
+        detectVerticalDragGestures(
+            onDragStart = {
+                dragY = 0f
+                triggered = false
+            },
+            onVerticalDrag = { _, dragAmount ->
+                dragY += dragAmount
+                if (!triggered && dragY < -swipeUpThresholdPx) {
+                    triggered = true
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    openNewTransaction()
+                }
+            }
+        )
+    }
+
     val navigateTab: (String) -> Unit = { route ->
         navController.navigate(route) {
             popUpTo(navController.graph.findStartDestination().id) {
@@ -169,19 +221,57 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
         }
     }
 
+    val subEnterTransition: EnterTransition = if (animMs == 0) {
+        EnterTransition.None
+    } else {
+        fadeIn(tween(animMs)) + slideInHorizontally(tween(animMs)) { it / 14 }
+    }
+    val subExitTransition: ExitTransition = if (animMs == 0) {
+        ExitTransition.None
+    } else {
+        fadeOut(tween((animMs * 0.8f).toInt().coerceAtLeast(1)))
+    }
+    val subPopEnterTransition: EnterTransition = if (animMs == 0) {
+        EnterTransition.None
+    } else {
+        fadeIn(tween(animMs))
+    }
+    val subPopExitTransition: ExitTransition = if (animMs == 0) {
+        ExitTransition.None
+    } else {
+        fadeOut(tween((animMs * 0.8f).toInt().coerceAtLeast(1))) +
+            slideOutHorizontally(tween(animMs)) { it / 14 }
+    }
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
-                    bottomTabs.forEach { tab ->
-                        NavigationBarItem(
-                            selected = currentRoute == tab.route,
-                            onClick = { navigateTab(tab.route) },
-                            icon = { Icon(tab.icon!!, contentDescription = tab.label) },
-                            label = { Text(tab.label) }
-                        )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .then(swipeUpModifier),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 6.dp)
+                            .width(28.dp)
+                            .height(3.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f))
+                    )
+                    NavigationBar {
+                        bottomTabs.forEach { tab ->
+                            NavigationBarItem(
+                                selected = currentRoute == tab.route,
+                                onClick = { navigateTab(tab.route) },
+                                icon = { Icon(tab.icon!!, contentDescription = tab.label) },
+                                label = { Text(tab.label) }
+                            )
+                        }
                     }
                 }
             }
@@ -189,15 +279,14 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
         floatingActionButton = {
             when (currentRoute) {
                 AppRoute.Dashboard.route, AppRoute.Transactions.route -> {
-                    FloatingActionButton(
-                        onClick = {
-                            editingTransaction = null
-                            isTransactionSheetOpen = true
-                        },
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ) {
-                        Icon(Icons.Rounded.Add, contentDescription = "Neue Buchung")
+                    Box(modifier = swipeUpModifier) {
+                        FloatingActionButton(
+                            onClick = openNewTransaction,
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ) {
+                            Icon(Icons.Rounded.Add, contentDescription = "Neue Buchung")
+                        }
                     }
                 }
                 AppRoute.Recurring.route -> {
@@ -219,7 +308,19 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
         NavHost(
             navController = navController,
             startDestination = AppRoute.Dashboard.route,
-            modifier = hostModifier
+            modifier = hostModifier,
+            enterTransition = {
+                if (animMs == 0) EnterTransition.None else fadeIn(tween(animMs))
+            },
+            exitTransition = {
+                if (animMs == 0) ExitTransition.None else fadeOut(tween((animMs * 0.8f).toInt().coerceAtLeast(1)))
+            },
+            popEnterTransition = {
+                if (animMs == 0) EnterTransition.None else fadeIn(tween(animMs))
+            },
+            popExitTransition = {
+                if (animMs == 0) ExitTransition.None else fadeOut(tween((animMs * 0.8f).toInt().coerceAtLeast(1)))
+            }
         ) {
             composable(AppRoute.Dashboard.route) {
                 DashboardScreen(
@@ -278,7 +379,13 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
                     onOpenBackup = { navController.navigate(AppRoute.Backup.route) }
                 )
             }
-            composable(AppRoute.Categories.route) {
+            composable(
+                route = AppRoute.Categories.route,
+                enterTransition = { subEnterTransition },
+                exitTransition = { subExitTransition },
+                popEnterTransition = { subPopEnterTransition },
+                popExitTransition = { subPopExitTransition }
+            ) {
                 CategoriesScreen(
                     categories = categories,
                     onBack = { navController.popBackStack() },
@@ -286,7 +393,13 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
                     onSetArchived = viewModel::setCategoryArchived
                 )
             }
-            composable(AppRoute.Statistics.route) {
+            composable(
+                route = AppRoute.Statistics.route,
+                enterTransition = { subEnterTransition },
+                exitTransition = { subExitTransition },
+                popEnterTransition = { subPopEnterTransition },
+                popExitTransition = { subPopExitTransition }
+            ) {
                 StatisticsScreen(
                     selectedMonth = selectedMonth,
                     monthlySummary = summary,
@@ -295,7 +408,13 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
                     onBack = { navController.popBackStack() }
                 )
             }
-            composable(AppRoute.Backup.route) {
+            composable(
+                route = AppRoute.Backup.route,
+                enterTransition = { subEnterTransition },
+                exitTransition = { subExitTransition },
+                popEnterTransition = { subPopEnterTransition },
+                popExitTransition = { subPopExitTransition }
+            ) {
                 BackupExportScreen(
                     selectedMonth = selectedMonth,
                     backupManager = backupManager,

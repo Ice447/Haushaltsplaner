@@ -27,6 +27,21 @@ enum class ThemeMode(val label: String) {
     DARK("Dunkel")
 }
 
+enum class AppColorPalette(val label: String, val previewArgb: Long) {
+    GOOGLE_BLUE("Google Blau", 0xFF1A73E8),
+    EMERALD("Smaragd", 0xFF1B6B5A),
+    KEEP_AMBER("Bernstein", 0xFFB06000),
+    LAVENDER("Lavendel", 0xFF6750A4),
+    TERRACOTTA("Koralle", 0xFF9C4146),
+    OCEAN("Ozean", 0xFF006874)
+}
+
+enum class AnimationSpeed(val label: String, val durationMs: Int) {
+    OFF("Aus", 0),
+    FAST("Schnell", 110),
+    NORMAL("Normal", 200)
+}
+
 enum class DashboardWidget(val title: String, val subtitle: String) {
     SUMMARY("Monatssaldo", "Saldo, Einnahmen & Ausgaben"),
     BUDGET("Monatsbudget", "Fortschritt & Restbetrag"),

@@ -28,8 +28,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import de.haushaltsplaner.app.data.db.CategoryEntity
 import de.haushaltsplaner.app.data.db.TransactionWithCategory
@@ -38,6 +43,23 @@ import de.haushaltsplaner.app.domain.DateFormatter
 import de.haushaltsplaner.app.domain.MoneyFormatter
 import de.haushaltsplaner.app.ui.theme.LocalAppSemanticColors
 import java.time.YearMonth
+
+/**
+ * Consumes leftover upward scroll/fling deltas at the bottom of a ModalBottomSheet's scrollable
+ * content so they don't escape into the sheet's anchoredDraggable / stretch overscroll handler.
+ */
+fun Modifier.consumeBottomSheetUpwardOverscroll(): Modifier = this.nestedScroll(
+    object : NestedScrollConnection {
+        override fun onPostScroll(
+            consumed: Offset,
+            available: Offset,
+            source: NestedScrollSource
+        ): Offset = if (available.y < 0f) Offset(0f, available.y) else Offset.Zero
+
+        override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
+            if (available.y < 0f) Velocity(0f, available.y) else Velocity.Zero
+    }
+)
 
 @Composable
 fun MonthSelector(

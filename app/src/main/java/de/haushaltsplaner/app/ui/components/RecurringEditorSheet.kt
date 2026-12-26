@@ -4,17 +4,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -208,183 +210,201 @@ fun RecurringEditorSheet(
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .consumeBottomSheetUpwardOverscroll()
+                .imePadding()
+                .navigationBarsPadding(),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            overscrollEffect = null
         ) {
-            Text(
-                text = if (existing == null) "Neuer Dauerposten" else "Dauerposten bearbeiten",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold
-            )
+            item(key = "header") {
+                Text(
+                    text = if (existing == null) "Neuer Dauerposten" else "Dauerposten bearbeiten",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
 
             if (existing != null) {
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                item(key = "edit-info") {
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                        shape = RoundedCornerShape(12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Info,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Änderungen aktualisieren alle automatisch erstellten Buchungen dieser Regel (manuell bearbeitete Monate bleiben erhalten).",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                }
-            }
-
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                TransactionType.entries.forEachIndexed { index, option ->
-                    SegmentedButton(
-                        selected = type == option,
-                        onClick = { type = option },
-                        shape = SegmentedButtonDefaults.itemShape(
-                            index = index,
-                            count = TransactionType.entries.size
-                        )
-                    ) {
-                        Text(option.label)
-                    }
-                }
-            }
-
-            OutlinedTextField(
-                value = title,
-                onValueChange = {
-                    title = it
-                    titleError = false
-                },
-                label = { Text("Bezeichnung") },
-                placeholder = { Text("z. B. Miete, Internet, Gehalt") },
-                singleLine = true,
-                isError = titleError,
-                supportingText = if (titleError) { { Text("Bitte eine Bezeichnung eingeben.") } } else null,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            OutlinedTextField(
-                value = amountText,
-                onValueChange = {
-                    amountText = it
-                    amountError = false
-                },
-                label = { Text("Betrag (€)") },
-                singleLine = true,
-                isError = amountError,
-                supportingText = if (amountError) { { Text("Bitte einen gültigen Betrag eingeben.") } } else null,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                suffix = { Text("€") },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Column {
-                Text(
-                    text = "Kategorie",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    availableCategories.forEach { category ->
-                        val isSelected = category.id == selectedCategoryId
-                        val catColor = CategoryIcons.colorFromArgb(category.colorArgb)
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = { selectedCategoryId = category.id },
-                            label = { Text(category.name) },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = CategoryIcons.iconFor(category.iconKey),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                    tint = if (isSelected) catColor else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = catColor.copy(alpha = 0.16f)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Info,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer
                             )
-                        )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Änderungen aktualisieren alle automatisch erstellten Buchungen dieser Regel (manuell bearbeitete Monate bleiben erhalten).",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
                     }
                 }
             }
 
-            Column {
-                Text(
-                    text = "Rhythmus",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            item(key = "type") {
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    TransactionType.entries.forEachIndexed { index, option ->
+                        SegmentedButton(
+                            selected = type == option,
+                            onClick = { type = option },
+                            shape = SegmentedButtonDefaults.itemShape(
+                                index = index,
+                                count = TransactionType.entries.size
+                            )
+                        ) {
+                            Text(option.label)
+                        }
+                    }
+                }
+            }
+
+            item(key = "title") {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = {
+                        title = it
+                        titleError = false
+                    },
+                    label = { Text("Bezeichnung") },
+                    placeholder = { Text("z. B. Miete, Internet, Gehalt") },
+                    singleLine = true,
+                    isError = titleError,
+                    supportingText = if (titleError) { { Text("Bitte eine Bezeichnung eingeben.") } } else null,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(modifier = Modifier.height(6.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    RecurrenceFrequency.entries.forEach { option ->
-                        FilterChip(
-                            selected = frequency == option,
-                            onClick = { frequency = option },
-                            label = { Text(option.label) }
-                        )
+            }
+
+            item(key = "amount") {
+                OutlinedTextField(
+                    value = amountText,
+                    onValueChange = {
+                        amountText = it
+                        amountError = false
+                    },
+                    label = { Text("Betrag (€)") },
+                    singleLine = true,
+                    isError = amountError,
+                    supportingText = if (amountError) { { Text("Bitte einen gültigen Betrag eingeben.") } } else null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    suffix = { Text("€") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            item(key = "category") {
+                Column {
+                    Text(
+                        text = "Kategorie",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        availableCategories.forEach { category ->
+                            val isSelected = category.id == selectedCategoryId
+                            val catColor = CategoryIcons.colorFromArgb(category.colorArgb)
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { selectedCategoryId = category.id },
+                                label = { Text(category.name) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = CategoryIcons.iconFor(category.iconKey),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                        tint = if (isSelected) catColor else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = catColor.copy(alpha = 0.16f)
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+
+            item(key = "frequency") {
+                Column {
+                    Text(
+                        text = "Rhythmus",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        RecurrenceFrequency.entries.forEach { option ->
+                            FilterChip(
+                                selected = frequency == option,
+                                onClick = { frequency = option },
+                                label = { Text(option.label) }
+                            )
+                        }
                     }
                 }
             }
 
             if (frequency == RecurrenceFrequency.CUSTOM) {
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                item(key = "custom-interval") {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        OutlinedTextField(
-                            value = customCountText,
-                            onValueChange = { raw ->
-                                customCountText = raw.filter { it.isDigit() }.take(3)
-                                customCountError = false
-                            },
-                            label = { Text("Alle …") },
-                            placeholder = { Text("z. B. 2") },
-                            singleLine = true,
-                            isError = customCountError,
-                            supportingText = if (customCountError) {
-                                { Text("Bitte eine Zahl zwischen 1 und 365 eingeben.") }
-                            } else null,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            CustomIntervalUnit.entries.forEach { unit ->
-                                FilterChip(
-                                    selected = customUnit == unit,
-                                    onClick = { customUnit = unit },
-                                    label = { Text(unit.pluralLabel) }
-                                )
+                            OutlinedTextField(
+                                value = customCountText,
+                                onValueChange = { raw ->
+                                    customCountText = raw.filter { it.isDigit() }.take(3)
+                                    customCountError = false
+                                },
+                                label = { Text("Alle …") },
+                                placeholder = { Text("z. B. 2") },
+                                singleLine = true,
+                                isError = customCountError,
+                                supportingText = if (customCountError) {
+                                    { Text("Bitte eine Zahl zwischen 1 und 365 eingeben.") }
+                                } else null,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                CustomIntervalUnit.entries.forEach { unit ->
+                                    FilterChip(
+                                        selected = customUnit == unit,
+                                        onClick = { customUnit = unit },
+                                        label = { Text(unit.pluralLabel) }
+                                    )
+                                }
                             }
                         }
                     }
@@ -392,134 +412,148 @@ fun RecurringEditorSheet(
             }
 
             if (RecurringSchedule.usesDayOfMonth(frequency, customUnit)) {
-                OutlinedTextField(
-                    value = dayText,
-                    onValueChange = { raw ->
-                        val digits = raw.filter { it.isDigit() }.take(2)
-                        dayText = digits
-                        digits.toIntOrNull()?.let { d ->
-                            dayOfMonth = d.coerceIn(1, 31)
-                        }
-                    },
-                    label = { Text("Buchungstag im Monat (1–31)") },
-                    supportingText = { Text("In kürzeren Monaten automatisch am letzten Tag.") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                item(key = "day-of-month") {
+                    OutlinedTextField(
+                        value = dayText,
+                        onValueChange = { raw ->
+                            val digits = raw.filter { it.isDigit() }.take(2)
+                            dayText = digits
+                            digits.toIntOrNull()?.let { d ->
+                                dayOfMonth = d.coerceIn(1, 31)
+                            }
+                        },
+                        label = { Text("Buchungstag im Monat (1–31)") },
+                        supportingText = { Text("In kürzeren Monaten automatisch am letzten Tag.") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
 
-            OutlinedButton(
-                onClick = { showStartDatePicker = true },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(Icons.Rounded.CalendarToday, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Startdatum: ${DateFormatter.formatDate(startDate)}")
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Enddatum festlegen", style = MaterialTheme.typography.bodyLarge)
-                Switch(checked = hasEndDate, onCheckedChange = { hasEndDate = it })
-            }
-
-            if (hasEndDate) {
+            item(key = "start-date") {
                 OutlinedButton(
-                    onClick = { showEndDatePicker = true },
+                    onClick = { showStartDatePicker = true },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Icon(Icons.Rounded.CalendarToday, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Enddatum: ${DateFormatter.formatDate(endDate)}")
+                    Text("Startdatum: ${DateFormatter.formatDate(startDate)}")
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Aktiv", style = MaterialTheme.typography.bodyLarge)
-                Switch(checked = isActive, onCheckedChange = { isActive = it })
+            item(key = "has-end-date") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Enddatum festlegen", style = MaterialTheme.typography.bodyLarge)
+                    Switch(checked = hasEndDate, onCheckedChange = { hasEndDate = it })
+                }
             }
 
-            OutlinedTextField(
-                value = note,
-                onValueChange = { note = it },
-                label = { Text("Notiz (optional)") },
-                maxLines = 2,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                if (existing != null) {
+            if (hasEndDate) {
+                item(key = "end-date") {
                     OutlinedButton(
-                        onClick = { showDeleteConfirm = true },
-                        modifier = Modifier.height(50.dp)
+                        onClick = { showEndDatePicker = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
                     ) {
-                        Icon(Icons.Rounded.DeleteOutline, contentDescription = "Löschen")
+                        Icon(Icons.Rounded.CalendarToday, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Enddatum: ${DateFormatter.formatDate(endDate)}")
                     }
                 }
-                Button(
-                    onClick = {
-                        val trimmedTitle = title.trim()
-                        val cents = MoneyFormatter.parseEuroToCents(amountText)
-                        val catId = selectedCategoryId
-                        val parsedCustomCount = customCountText.toIntOrNull()
-                        val isCustomInvalid = frequency == RecurrenceFrequency.CUSTOM &&
-                            (parsedCustomCount == null || parsedCustomCount !in 1..365)
-                        if (trimmedTitle.isEmpty() || cents == null || catId == null || isCustomInvalid) {
-                            titleError = trimmedTitle.isEmpty()
-                            amountError = cents == null
-                            customCountError = isCustomInvalid
-                            return@Button
-                        }
-                        val validDay = (dayText.toIntOrNull() ?: dayOfMonth).coerceIn(1, 31)
-                        val finalEndDay = if (hasEndDate && !endDate.isBefore(startDate)) {
-                            endDate.toEpochDay()
-                        } else {
-                            null
-                        }
-                        onSave(
-                            RecurringRuleEntity(
-                                id = existing?.id ?: 0L,
-                                title = trimmedTitle,
-                                amountCents = cents,
-                                type = type,
-                                categoryId = catId,
-                                frequency = frequency,
-                                dayOfMonth = validDay,
-                                startDateEpochDay = startDate.toEpochDay(),
-                                endDateEpochDay = finalEndDay,
-                                isActive = isActive,
-                                note = note.trim(),
-                                customIntervalCount = if (frequency == RecurrenceFrequency.CUSTOM) {
-                                    parsedCustomCount!!.coerceIn(1, 365)
-                                } else {
-                                    1
-                                },
-                                customIntervalUnit = if (frequency == RecurrenceFrequency.CUSTOM) {
-                                    customUnit
-                                } else {
-                                    CustomIntervalUnit.MONTHS
-                                }
-                            )
-                        )
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(50.dp)
+            }
+
+            item(key = "active") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Speichern", style = MaterialTheme.typography.labelLarge)
+                    Text("Aktiv", style = MaterialTheme.typography.bodyLarge)
+                    Switch(checked = isActive, onCheckedChange = { isActive = it })
+                }
+            }
+
+            item(key = "note") {
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = { Text("Notiz (optional)") },
+                    maxLines = 2,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            item(key = "actions") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (existing != null) {
+                        OutlinedButton(
+                            onClick = { showDeleteConfirm = true },
+                            modifier = Modifier.height(50.dp)
+                        ) {
+                            Icon(Icons.Rounded.DeleteOutline, contentDescription = "Löschen")
+                        }
+                    }
+                    Button(
+                        onClick = {
+                            val trimmedTitle = title.trim()
+                            val cents = MoneyFormatter.parseEuroToCents(amountText)
+                            val catId = selectedCategoryId
+                            val parsedCustomCount = customCountText.toIntOrNull()
+                            val isCustomInvalid = frequency == RecurrenceFrequency.CUSTOM &&
+                                (parsedCustomCount == null || parsedCustomCount !in 1..365)
+                            if (trimmedTitle.isEmpty() || cents == null || catId == null || isCustomInvalid) {
+                                titleError = trimmedTitle.isEmpty()
+                                amountError = cents == null
+                                customCountError = isCustomInvalid
+                                return@Button
+                            }
+                            val validDay = (dayText.toIntOrNull() ?: dayOfMonth).coerceIn(1, 31)
+                            val finalEndDay = if (hasEndDate && !endDate.isBefore(startDate)) {
+                                endDate.toEpochDay()
+                            } else {
+                                null
+                            }
+                            onSave(
+                                RecurringRuleEntity(
+                                    id = existing?.id ?: 0L,
+                                    title = trimmedTitle,
+                                    amountCents = cents,
+                                    type = type,
+                                    categoryId = catId,
+                                    frequency = frequency,
+                                    dayOfMonth = validDay,
+                                    startDateEpochDay = startDate.toEpochDay(),
+                                    endDateEpochDay = finalEndDay,
+                                    isActive = isActive,
+                                    note = note.trim(),
+                                    customIntervalCount = if (frequency == RecurrenceFrequency.CUSTOM) {
+                                        parsedCustomCount!!.coerceIn(1, 365)
+                                    } else {
+                                        1
+                                    },
+                                    customIntervalUnit = if (frequency == RecurrenceFrequency.CUSTOM) {
+                                        customUnit
+                                    } else {
+                                        CustomIntervalUnit.MONTHS
+                                    }
+                                )
+                            )
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(50.dp)
+                    ) {
+                        Text("Speichern", style = MaterialTheme.typography.labelLarge)
+                    }
                 }
             }
         }
