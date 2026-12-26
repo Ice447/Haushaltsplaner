@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.BarChart
@@ -24,15 +23,12 @@ import androidx.compose.material.icons.rounded.LocalGasStation
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,12 +38,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.haushaltsplaner.app.BuildConfig
 import de.haushaltsplaner.app.data.UserPreferences
 import de.haushaltsplaner.app.data.model.DashboardWidget
 import de.haushaltsplaner.app.domain.MoneyFormatter
+import de.haushaltsplaner.app.ui.components.OverallBudgetDialog
 
 @Composable
 fun MoreScreen(
@@ -259,62 +255,4 @@ private fun MenuRow(
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
-}
-
-@Composable
-private fun OverallBudgetDialog(
-    currentBudgetCents: Long?,
-    currencySymbol: String,
-    onDismiss: () -> Unit,
-    onSave: (Long?) -> Unit
-) {
-    var input by remember {
-        mutableStateOf(
-            currentBudgetCents?.takeIf { it > 0L }?.let { MoneyFormatter.formatInputCents(it) } ?: ""
-        )
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Gesamt-Monatsbudget") },
-        text = {
-            Column {
-                Text(
-                    text = "Optionales Ausgabenlimit pro Monat. Leer lassen, um das Limit zu entfernen.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = input,
-                    onValueChange = { input = it },
-                    label = { Text("Monatsbudget ($currencySymbol)") },
-                    placeholder = { Text("z. B. 1800") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    suffix = { Text(currencySymbol) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                val value = if (input.isBlank()) null else MoneyFormatter.parseEuroToCents(input)
-                onSave(value)
-            }) {
-                Text("Speichern")
-            }
-        },
-        dismissButton = {
-            Row {
-                if (currentBudgetCents != null) {
-                    TextButton(onClick = { onSave(null) }) {
-                        Text("Entfernen", color = MaterialTheme.colorScheme.error)
-                    }
-                }
-                TextButton(onClick = onDismiss) {
-                    Text("Abbrechen")
-                }
-            }
-        }
-    )
 }

@@ -60,6 +60,7 @@ import de.haushaltsplaner.app.data.db.RecurringRuleEntity
 import de.haushaltsplaner.app.data.db.TransactionEntity
 import de.haushaltsplaner.app.data.model.AnimationSpeed
 import de.haushaltsplaner.app.ui.components.DashboardCustomizeSheet
+import de.haushaltsplaner.app.ui.components.OverallBudgetDialog
 import de.haushaltsplaner.app.ui.components.RecurringEditorSheet
 import de.haushaltsplaner.app.ui.components.TransactionEditorSheet
 import de.haushaltsplaner.app.ui.screens.AppSettingsScreen
@@ -127,6 +128,7 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
     var isRecurringSheetOpen by remember { mutableStateOf(false) }
 
     var isDashboardCustomizeOpen by remember { mutableStateOf(false) }
+    var isBudgetDialogOpen by remember { mutableStateOf(false) }
 
     val deleteWithUndo: (TransactionEntity) -> Unit = { tx ->
         viewModel.deleteTransaction(tx) { deleted ->
@@ -194,6 +196,18 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
             onUpdateConfig = viewModel::updateDashboardConfig,
             onReset = viewModel::resetDashboardConfig,
             onDismiss = { isDashboardCustomizeOpen = false }
+        )
+    }
+
+    if (isBudgetDialogOpen) {
+        OverallBudgetDialog(
+            currentBudgetCents = overallBudgetCents,
+            currencySymbol = userPreferences.currency.symbol,
+            onDismiss = { isBudgetDialogOpen = false },
+            onSave = {
+                viewModel.setOverallMonthlyBudget(it)
+                isBudgetDialogOpen = false
+            }
         )
     }
 
@@ -374,8 +388,12 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
                         editingTransaction = item.transaction
                         isTransactionSheetOpen = true
                     },
-                    onShowAllTransactions = { navigateTab(AppRoute.Transactions.route) },
-                    onSetBudgetClick = { navigateTab(AppRoute.More.route) },
+                    onOpenTransactions = { navigateTab(AppRoute.Transactions.route) },
+                    onOpenBudgetDialog = { isBudgetDialogOpen = true },
+                    onOpenCategories = { navController.navigate(AppRoute.Categories.route) },
+                    onOpenStatistics = { navController.navigate(AppRoute.Statistics.route) },
+                    onOpenFuelSettings = { navController.navigate(AppRoute.FuelSettings.route) },
+                    onOpenRecurring = { navigateTab(AppRoute.Recurring.route) },
                     onCustomizeClick = { isDashboardCustomizeOpen = true }
                 )
             }

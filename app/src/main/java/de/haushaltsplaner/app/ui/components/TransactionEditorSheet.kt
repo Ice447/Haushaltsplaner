@@ -376,7 +376,7 @@ fun TransactionEditorSheet(
                                     onValueChange = { raw ->
                                         odometerText = raw.filter { it.isDigit() }.take(7)
                                     },
-                                    label = { Text("Kilometer") },
+                                    label = { Text("Kilometerstand") },
                                     placeholder = {
                                         Text(lastOdometerKm?.let { "Zuletzt $it" } ?: "z. B. 124500")
                                     },
@@ -401,14 +401,17 @@ fun TransactionEditorSheet(
                             OutlinedTextField(
                                 value = tripDistanceText,
                                 onValueChange = { tripDistanceText = it },
-                                label = { Text("Strecke (optional)") },
+                                label = { Text("Gefahrene km (Trip)") },
                                 placeholder = {
                                     Text(
                                         when {
                                             autoDeltaKm != null -> "Auto: ${FuelCalculator.formatKm(autoDeltaKm)}"
-                                            else -> "z. B. 450"
+                                            else -> "z. B. 500"
                                         }
                                     )
+                                },
+                                supportingText = {
+                                    Text("Tageskilometer mit diesem Tank – genau auch bei Lücken")
                                 },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(
@@ -432,6 +435,9 @@ fun TransactionEditorSheet(
                                     }
                                 } else if (autoDeltaKm != null) {
                                     add("+${FuelCalculator.formatKm(autoDeltaKm)} seit letztem Tanken")
+                                }
+                                if (parsedOdo == null && parsedTripTenths != null && lastOdometerKm != null && !missedPreviousRefuel) {
+                                    add("→ ca. ${FuelCalculator.formatKm(lastOdometerKm + (parsedTripTenths / 10))}")
                                 }
                             }
                             if (infoParts.isNotEmpty()) {

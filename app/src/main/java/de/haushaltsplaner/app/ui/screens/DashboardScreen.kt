@@ -54,6 +54,7 @@ import de.haushaltsplaner.app.ui.components.BudgetProgressBar
 import de.haushaltsplaner.app.ui.components.CategoryDonutChart
 import de.haushaltsplaner.app.ui.components.CategoryIconBadge
 import de.haushaltsplaner.app.ui.components.CategoryIcons
+import de.haushaltsplaner.app.ui.components.DashboardCardHeader
 import de.haushaltsplaner.app.ui.components.FuelOverviewCard
 import de.haushaltsplaner.app.ui.components.MonthSelector
 import de.haushaltsplaner.app.ui.components.MonthlyTrendBarChart
@@ -78,8 +79,12 @@ fun DashboardScreen(
     onNextMonth: () -> Unit,
     onJumpToCurrentMonth: () -> Unit,
     onTransactionClick: (TransactionWithCategory) -> Unit,
-    onShowAllTransactions: () -> Unit,
-    onSetBudgetClick: () -> Unit,
+    onOpenTransactions: () -> Unit,
+    onOpenBudgetDialog: () -> Unit,
+    onOpenCategories: () -> Unit,
+    onOpenStatistics: () -> Unit,
+    onOpenFuelSettings: () -> Unit,
+    onOpenRecurring: () -> Unit,
     onCustomizeClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -148,40 +153,49 @@ fun DashboardScreen(
                 when (widget) {
                     DashboardWidget.SUMMARY -> HeroSummaryCard(
                         summary = summary,
-                        showRecurringSplit = dashboardConfig.showRecurringSplit
+                        showRecurringSplit = dashboardConfig.showRecurringSplit,
+                        onClick = onOpenTransactions
                     )
                     DashboardWidget.BUDGET -> MonthlyBudgetCard(
                         summary = summary,
-                        onSetBudgetClick = onSetBudgetClick
+                        onClick = onOpenBudgetDialog
                     )
                     DashboardWidget.SAVINGS_RATE -> SavingsRateCard(
-                        metrics = BudgetCalculator.computeSavingsMetrics(summary, selectedMonth)
+                        metrics = BudgetCalculator.computeSavingsMetrics(summary, selectedMonth),
+                        onClick = onOpenStatistics
                     )
                     DashboardWidget.CATEGORY_CHART -> CategoryBreakdownCard(
                         summary = summary,
-                        showDonutChart = dashboardConfig.showDonutChart
+                        showDonutChart = dashboardConfig.showDonutChart,
+                        onHeaderClick = onOpenCategories
                     )
-                    DashboardWidget.TREND_MINI -> TrendMiniCard(trendPoints = trendPoints)
+                    DashboardWidget.TREND_MINI -> TrendMiniCard(
+                        trendPoints = trendPoints,
+                        onHeaderClick = onOpenStatistics
+                    )
                     DashboardWidget.FUEL_OVERVIEW -> FuelOverviewCard(
                         analytics = fuelAnalytics,
                         vehicleName = vehicleName,
                         showConsumption = dashboardConfig.showFuelConsumption,
                         showCostPer100Km = dashboardConfig.showFuelCostPer100Km,
-                        showOdometerGraph = dashboardConfig.showOdometerGraph
+                        showOdometerGraph = dashboardConfig.showOdometerGraph,
+                        onHeaderClick = onOpenFuelSettings
                     )
                     DashboardWidget.UPCOMING_RECURRING -> UpcomingRecurringCard(
-                        items = BudgetCalculator.computeUpcomingRecurring(recurringRules, selectedMonth)
+                        items = BudgetCalculator.computeUpcomingRecurring(recurringRules, selectedMonth),
+                        onClick = onOpenRecurring
                     )
                     DashboardWidget.TOP_EXPENSES -> TopExpensesCard(
                         items = BudgetCalculator.computeTopExpenses(recentTransactions, limit = 4),
                         compact = compactListMode,
-                        onTransactionClick = onTransactionClick
+                        onTransactionClick = onTransactionClick,
+                        onHeaderClick = onOpenTransactions
                     )
                     DashboardWidget.RECENT_TRANSACTIONS -> RecentTransactionsCard(
                         transactions = recentTransactions.take(dashboardConfig.recentCount),
                         compact = compactListMode,
                         onTransactionClick = onTransactionClick,
-                        onShowAllClick = onShowAllTransactions
+                        onHeaderClick = onOpenTransactions
                     )
                 }
             }
@@ -192,22 +206,23 @@ fun DashboardScreen(
 @Composable
 private fun HeroSummaryCard(
     summary: MonthlySummary,
-    showRecurringSplit: Boolean
+    showRecurringSplit: Boolean,
+    onClick: () -> Unit
 ) {
     val semantic = LocalAppSemanticColors.current
     Card(
+        onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            Text(
-                text = "Monatssaldo",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            DashboardCardHeader(
+                title = "Monatssaldo",
+                onClick = onClick
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = MoneyFormatter.formatSignedCents(summary.balanceCents),
                 style = MaterialTheme.typography.headlineLarge,
@@ -304,9 +319,10 @@ private fun HeroSummaryCard(
 @Composable
 private fun MonthlyBudgetCard(
     summary: MonthlySummary,
-    onSetBudgetClick: () -> Unit
+    onClick: () -> Unit
 ) {
     Card(
+        onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -317,23 +333,12 @@ private fun MonthlyBudgetCard(
             val progress = summary.overallBudgetProgress
             if (budget != null && progress != null) {
                 val pct = (progress * 100f).roundToInt()
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Monatsbudget",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = "$pct %",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = budgetStatusColor(progress),
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                DashboardCardHeader(
+                    title = "Monatsbudget",
+                    trailingText = "$pct %",
+                    trailingTextColor = budgetStatusColor(progress),
+                    onClick = onClick
+                )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = "${MoneyFormatter.formatCents(summary.totalExpenseCents)} / ${MoneyFormatter.formatCents(budget)}",
@@ -354,27 +359,12 @@ private fun MonthlyBudgetCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Monatsbudget",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = "Noch kein Limit festgelegt",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    TextButton(onClick = onSetBudgetClick) {
-                        Text("Festlegen")
-                    }
-                }
+                DashboardCardHeader(
+                    title = "Monatsbudget",
+                    subtitle = "Noch kein Limit festgelegt",
+                    trailingText = "Festlegen",
+                    onClick = onClick
+                )
             }
         }
     }
@@ -383,7 +373,8 @@ private fun MonthlyBudgetCard(
 @Composable
 private fun CategoryBreakdownCard(
     summary: MonthlySummary,
-    showDonutChart: Boolean
+    showDonutChart: Boolean,
+    onHeaderClick: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -392,10 +383,9 @@ private fun CategoryBreakdownCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            Text(
-                text = "Ausgaben nach Kategorie",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+            DashboardCardHeader(
+                title = "Ausgaben nach Kategorie",
+                onClick = onHeaderClick
             )
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -477,7 +467,10 @@ private fun CategoryBreakdownCard(
 }
 
 @Composable
-private fun TrendMiniCard(trendPoints: List<MonthlyTrendPoint>) {
+private fun TrendMiniCard(
+    trendPoints: List<MonthlyTrendPoint>,
+    onHeaderClick: () -> Unit
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -485,10 +478,9 @@ private fun TrendMiniCard(trendPoints: List<MonthlyTrendPoint>) {
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            Text(
-                text = "6-Monats-Verlauf",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+            DashboardCardHeader(
+                title = "6-Monats-Verlauf",
+                onClick = onHeaderClick
             )
             Spacer(modifier = Modifier.height(12.dp))
             MonthlyTrendBarChart(points = trendPoints)
@@ -501,7 +493,7 @@ private fun RecentTransactionsCard(
     transactions: List<TransactionWithCategory>,
     compact: Boolean = false,
     onTransactionClick: (TransactionWithCategory) -> Unit,
-    onShowAllClick: () -> Unit
+    onHeaderClick: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -510,22 +502,11 @@ private fun RecentTransactionsCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Letzte Buchungen",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                TextButton(onClick = onShowAllClick) {
-                    Text("Alle anzeigen")
-                }
-            }
+            DashboardCardHeader(
+                title = "Letzte Buchungen",
+                onClick = onHeaderClick,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+            )
 
             if (transactions.isEmpty()) {
                 Box(
@@ -561,19 +542,22 @@ private fun RecentTransactionsCard(
 }
 
 @Composable
-private fun SavingsRateCard(metrics: SavingsMetrics) {
+private fun SavingsRateCard(
+    metrics: SavingsMetrics,
+    onClick: () -> Unit
+) {
     val semantic = LocalAppSemanticColors.current
     Card(
+        onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            Text(
-                text = "Sparquote & Tagesschnitt",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+            DashboardCardHeader(
+                title = "Sparquote & Tagesschnitt",
+                onClick = onClick
             )
             Spacer(modifier = Modifier.height(14.dp))
             Row(
@@ -638,33 +622,25 @@ private fun SavingsRateCard(metrics: SavingsMetrics) {
 }
 
 @Composable
-private fun UpcomingRecurringCard(items: List<UpcomingRecurringItem>) {
+private fun UpcomingRecurringCard(
+    items: List<UpcomingRecurringItem>,
+    onClick: () -> Unit
+) {
     Card(
+        onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Anstehende Fixkosten",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                if (items.isNotEmpty()) {
-                    Text(
-                        text = MoneyFormatter.formatCents(items.sumOf { it.ruleWithCategory.rule.amountCents }),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
+            DashboardCardHeader(
+                title = "Anstehende Fixkosten",
+                trailingText = if (items.isNotEmpty()) {
+                    MoneyFormatter.formatCents(items.sumOf { it.ruleWithCategory.rule.amountCents })
+                } else null,
+                onClick = onClick
+            )
             Spacer(modifier = Modifier.height(12.dp))
             if (items.isEmpty()) {
                 Text(
@@ -711,7 +687,8 @@ private fun UpcomingRecurringCard(items: List<UpcomingRecurringItem>) {
 private fun TopExpensesCard(
     items: List<TransactionWithCategory>,
     compact: Boolean,
-    onTransactionClick: (TransactionWithCategory) -> Unit
+    onTransactionClick: (TransactionWithCategory) -> Unit,
+    onHeaderClick: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -720,10 +697,9 @@ private fun TopExpensesCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)) {
-            Text(
-                text = "Größte Ausgaben",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+            DashboardCardHeader(
+                title = "Größte Ausgaben",
+                onClick = onHeaderClick,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
             )
             if (items.isEmpty()) {

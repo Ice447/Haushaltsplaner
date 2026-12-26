@@ -42,6 +42,7 @@ fun FuelOverviewCard(
     showConsumption: Boolean = true,
     showCostPer100Km: Boolean = true,
     showOdometerGraph: Boolean = true,
+    onHeaderClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var chartMode by remember { mutableIntStateOf(0) } // 0 = km, 1 = Verbrauch, 2 = €/100 km
@@ -53,39 +54,20 @@ fun FuelOverviewCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.LocalGasStation,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = vehicleName.ifBlank { "Tanken & Verbrauch" },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (analytics.latestOdometerKm != null) {
-                        Text(
-                            text = buildString {
-                                append("Stand: ${FuelCalculator.formatKm(analytics.latestOdometerKm)}")
-                                analytics.averagePricePerUnitCents?.let {
-                                    append(" · Ø ${MoneyFormatter.formatCents(it)}/${analytics.primaryUnit}")
-                                }
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+            val subtitle = analytics.latestOdometerKm?.let { latest ->
+                buildString {
+                    append("Stand: ${FuelCalculator.formatKm(latest)}")
+                    analytics.averagePricePerUnitCents?.let {
+                        append(" · Ø ${MoneyFormatter.formatCents(it)}/${analytics.primaryUnit}")
                     }
                 }
             }
+            DashboardCardHeader(
+                title = vehicleName.ifBlank { "Tanken & Verbrauch" },
+                subtitle = subtitle,
+                leadingIcon = Icons.Rounded.LocalGasStation,
+                onClick = onHeaderClick
+            )
 
             if (analytics.entryCount == 0) {
                 Spacer(modifier = Modifier.height(12.dp))
