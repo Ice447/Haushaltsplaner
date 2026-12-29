@@ -6,6 +6,9 @@ Eine schlanke, **offline-first Android-App** zur einfachen Verwaltung deiner per
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white)
 
+> [!NOTE]
+> **KI-Hinweis:** Diese App sowie diese README wurden mit Unterstützung von KI erstellt. Trotz Builds und Tests sollte der Code vor dem Einsatz für wichtige Finanzdaten eigenständig geprüft werden. Die Nutzung erfolgt ohne Gewähr – für eventuelle Fehler oder Datenverluste wird keine Haftung übernommen, bitte regelmäßig Backups anlegen.
+
 ## Features
 
 - **Übersicht & Budgets:** Monatlicher Überblick über Einnahmen, Ausgaben, Budgets und anpassbare Karten.
@@ -31,7 +34,3 @@ git clone https://github.com/Ice447/Haushaltsplaner.git
 cd Haushaltsplaner
 ./gradlew assembleDebug
 ```
-
-## KI-Hinweis
-
-Diese App sowie diese README wurden mit Unterstützung von KI erstellt. Trotz Builds und Tests sollte der Code vor dem Einsatz für wichtige Finanzdaten eigenständig geprüft werden. Für eventuelle Fehler oder Datenverluste wird keine Haftung übernommen – bitte regelmäßig Backups anlegen.
