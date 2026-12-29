@@ -170,12 +170,12 @@ fun TransactionEditorSheet(
                         showDatePicker = false
                     }
                 ) {
-                    Text("Übernehmen")
+                    Text("Apply")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDatePicker = false }) {
-                    Text("Abbrechen")
+                    Text("Cancel")
                 }
             }
         ) {
@@ -201,7 +201,7 @@ fun TransactionEditorSheet(
         ) {
             item(key = "header") {
                 Text(
-                    text = if (existing == null) "Neue Buchung" else "Buchung bearbeiten",
+                    text = if (existing == null) "New Transaction" else "Edit Transaction",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -227,7 +227,7 @@ fun TransactionEditorSheet(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Änderungen gelten nur für diese einzelne Monatsbuchung.",
+                                text = "Changes apply only to this single monthly occurrence.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
@@ -260,12 +260,12 @@ fun TransactionEditorSheet(
                         amountText = it
                         showAmountError = false
                     },
-                    label = { Text("Betrag ($currencySymbol)") },
-                    placeholder = { Text("z. B. 49,90") },
+                    label = { Text("Amount ($currencySymbol)") },
+                    placeholder = { Text("e.g. 49.90") },
                     singleLine = true,
                     isError = showAmountError,
                     supportingText = if (showAmountError) {
-                        { Text("Bitte einen gültigen Betrag größer als 0 eingeben.") }
+                        { Text("Please enter a valid amount greater than 0.") }
                     } else null,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Decimal,
@@ -282,7 +282,7 @@ fun TransactionEditorSheet(
             item(key = "categories") {
                 Column {
                     Text(
-                        text = "Kategorie",
+                        text = "Category",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -328,7 +328,7 @@ fun TransactionEditorSheet(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Text(
-                                text = "Tankdaten",
+                                text = "Fuel Details",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary
@@ -354,8 +354,8 @@ fun TransactionEditorSheet(
                                 OutlinedTextField(
                                     value = fuelQuantityText,
                                     onValueChange = { fuelQuantityText = it },
-                                    label = { Text("Menge") },
-                                    placeholder = { Text("z. B. 42,5") },
+                                    label = { Text("Quantity") },
+                                    placeholder = { Text("e.g. 42.5") },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(
                                         keyboardType = KeyboardType.Decimal,
@@ -367,8 +367,8 @@ fun TransactionEditorSheet(
                                 OutlinedTextField(
                                     value = tripDistanceText,
                                     onValueChange = { tripDistanceText = it },
-                                    label = { Text("Gefahrene km") },
-                                    placeholder = { Text("z. B. 500") },
+                                    label = { Text("Distance (km)") },
+                                    placeholder = { Text("e.g. 500") },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(
                                         keyboardType = KeyboardType.Decimal,
@@ -411,7 +411,7 @@ fun TransactionEditorSheet(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Voll getankt",
+                                    text = "Full tank",
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                                 Switch(
@@ -428,8 +428,8 @@ fun TransactionEditorSheet(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Beschreibung (optional)") },
-                    placeholder = { Text("z. B. Wocheneinkauf Rewe") },
+                    label = { Text("Description (optional)") },
+                    placeholder = { Text("e.g. Weekly groceries") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Sentences,
@@ -451,7 +451,7 @@ fun TransactionEditorSheet(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Datum: ${DateFormatter.formatDate(selectedDate)}")
+                    Text("Date: ${DateFormatter.formatDate(selectedDate)}")
                 }
             }
 
@@ -459,7 +459,7 @@ fun TransactionEditorSheet(
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
-                    label = { Text("Notiz (optional)") },
+                    label = { Text("Note (optional)") },
                     maxLines = 3,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth()
@@ -480,7 +480,7 @@ fun TransactionEditorSheet(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.DeleteOutline,
-                                contentDescription = "Löschen"
+                                contentDescription = "Delete"
                             )
                         }
                     }
@@ -531,7 +531,7 @@ fun TransactionEditorSheet(
                             .height(50.dp)
                     ) {
                         Text(
-                            text = "Speichern",
+                            text = "Save",
                             style = MaterialTheme.typography.labelLarge
                         )
                     }

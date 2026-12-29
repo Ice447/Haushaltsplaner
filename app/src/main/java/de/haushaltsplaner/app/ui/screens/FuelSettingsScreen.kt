@@ -73,10 +73,10 @@ fun FuelSettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Tanken & Fahrzeug") },
+                title = { Text("Fuel & vehicle") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Zurück")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -104,16 +104,16 @@ fun FuelSettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = preferences.vehicleName.ifBlank { "Fahrzeug-Auswertung" },
+                            text = preferences.vehicleName.ifBlank { "Vehicle summary" },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
                             text = if (fuelAnalytics.entryCount == 0) {
-                                "Noch keine Tankbuchungen erfasst. Wähle beim Eintragen die Kategorie „Tanken“."
+                                "No fuel entries yet. Choose the \"Fuel\" category when adding a transaction."
                             } else {
                                 buildString {
-                                    append("${fuelAnalytics.entryCount} Tankvorgänge")
+                                    append("${fuelAnalytics.entryCount} fill-ups")
                                     if (fuelAnalytics.totalTrackedKm > 0) {
                                         append(" · ${FuelCalculator.formatKm(fuelAnalytics.totalTrackedKm)}")
                                     }
@@ -147,12 +147,12 @@ fun FuelSettingsScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Tank-Tracking aktiv",
+                                    text = "Fuel tracking enabled",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = "Zusatzfelder bei Tank-Kategorien anzeigen",
+                                    text = "Show extra fields for fuel categories",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -171,15 +171,15 @@ fun FuelSettingsScreen(
                                 vehicleNameInput = it
                                 onSetVehicleName(it)
                             },
-                            label = { Text("Fahrzeugname (optional)") },
-                            placeholder = { Text("z. B. VW Golf 8") },
+                            label = { Text("Vehicle name (optional)") },
+                            placeholder = { Text("e.g. VW Golf 8") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
 
                         Column {
                             Text(
-                                text = "Standard-Kraftstofftyp",
+                                text = "Default fuel type",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -210,8 +210,8 @@ fun FuelSettingsScreen(
                 ) {
                     val isCardVisible = DashboardWidget.FUEL_OVERVIEW !in config.hiddenWidgets
                     FuelToggleRow(
-                        title = "Tank-Karte in der Übersicht",
-                        subtitle = "Zeigt Verbrauch, Kosten und Graph auf der Startseite",
+                        title = "Fuel card on overview",
+                        subtitle = "Shows consumption, costs, and chart on the home screen",
                         checked = isCardVisible,
                         onCheckedChange = {
                             onUpdateDashboardConfig { current -> current.toggleWidget(DashboardWidget.FUEL_OVERVIEW) }
@@ -222,8 +222,8 @@ fun FuelSettingsScreen(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
                     )
                     FuelToggleRow(
-                        title = "Ø Verbrauch auf 100 km",
-                        subtitle = "Durchschnittsverbrauch aus Volltankungen",
+                        title = "Avg. consumption per 100 km",
+                        subtitle = "Average consumption calculated from full fill-ups",
                         checked = config.showFuelConsumption,
                         onCheckedChange = { checked ->
                             onUpdateDashboardConfig { it.copy(showFuelConsumption = checked) }
@@ -234,8 +234,8 @@ fun FuelSettingsScreen(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
                     )
                     FuelToggleRow(
-                        title = "Kosten pro 100 km",
-                        subtitle = "Berechnete Kraftstoffkosten je 100 km",
+                        title = "Cost per 100 km",
+                        subtitle = "Calculated fuel cost per 100 km",
                         checked = config.showFuelCostPer100Km,
                         onCheckedChange = { checked ->
                             onUpdateDashboardConfig { it.copy(showFuelCostPer100Km = checked) }
@@ -246,8 +246,8 @@ fun FuelSettingsScreen(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
                     )
                     FuelToggleRow(
-                        title = "Strecke- & Verbrauchs-Graph",
-                        subtitle = "Verlauf von Strecke, Verbrauch & Kosten/100 km",
+                        title = "Distance & consumption chart",
+                        subtitle = "Trend of distance, consumption & cost/100 km",
                         checked = config.showOdometerGraph,
                         onCheckedChange = { checked ->
                             onUpdateDashboardConfig { it.copy(showOdometerGraph = checked) }
@@ -265,13 +265,13 @@ fun FuelSettingsScreen(
                 ) {
                     Column(modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)) {
                         Text(
-                            text = "Tank-Kategorien",
+                            text = "Fuel categories",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 16.dp)
                         )
                         Text(
-                            text = "Bei diesen Kategorien erscheinen die Tank-Zusatzfelder beim Eintragen.",
+                            text = "Show extra fuel fields when adding transactions in these categories.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)

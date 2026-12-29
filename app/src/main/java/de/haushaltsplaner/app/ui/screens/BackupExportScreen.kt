@@ -157,12 +157,12 @@ fun BackupExportScreen(
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)?.use { stream ->
                         stream.write(json.toByteArray(Charsets.UTF_8))
-                    } ?: error("Datei konnte nicht geschrieben werden.")
+                    } ?: error("Could not write file.")
                 }
             }.onSuccess {
-                snackbarHostState.showSnackbar("JSON-Backup erfolgreich gespeichert.")
+                snackbarHostState.showSnackbar("JSON backup saved successfully.")
             }.onFailure { err ->
-                snackbarHostState.showSnackbar("Backup fehlgeschlagen: ${err.message}")
+                snackbarHostState.showSnackbar("Backup failed: ${err.message}")
             }
         }
     }
@@ -185,12 +185,12 @@ fun BackupExportScreen(
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)?.use { stream ->
                         stream.write(csv.toByteArray(Charsets.UTF_8))
-                    } ?: error("Datei konnte nicht geschrieben werden.")
+                    } ?: error("Could not write file.")
                 }
             }.onSuccess {
-                snackbarHostState.showSnackbar("Monats-CSV exportiert.")
+                snackbarHostState.showSnackbar("Monthly CSV exported.")
             }.onFailure { err ->
-                snackbarHostState.showSnackbar("Export fehlgeschlagen: ${err.message}")
+                snackbarHostState.showSnackbar("Export failed: ${err.message}")
             }
         }
     }
@@ -205,12 +205,12 @@ fun BackupExportScreen(
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)?.use { stream ->
                         stream.write(csv.toByteArray(Charsets.UTF_8))
-                    } ?: error("Datei konnte nicht geschrieben werden.")
+                    } ?: error("Could not write file.")
                 }
             }.onSuccess {
-                snackbarHostState.showSnackbar("Jahres-CSV exportiert.")
+                snackbarHostState.showSnackbar("Yearly CSV exported.")
             }.onFailure { err ->
-                snackbarHostState.showSnackbar("Export fehlgeschlagen: ${err.message}")
+                snackbarHostState.showSnackbar("Export failed: ${err.message}")
             }
         }
     }
@@ -219,9 +219,9 @@ fun BackupExportScreen(
         val uriToRestore = pendingRestoreUri!!
         AlertDialog(
             onDismissRequest = { pendingRestoreUri = null },
-            title = { Text("Backup wiederherstellen?") },
+            title = { Text("Restore backup?") },
             text = {
-                Text("Alle aktuell gespeicherten Buchungen, Fixkosten und Kategorien werden durch das ausgewählte Backup ersetzt.")
+                Text("All currently stored transactions, recurring entries, and categories will be replaced with the selected backup.")
             },
             confirmButton = {
                 TextButton(
@@ -233,24 +233,24 @@ fun BackupExportScreen(
                                     context.contentResolver.openInputStream(uriToRestore)
                                         ?.bufferedReader(Charsets.UTF_8)
                                         ?.use { it.readText() }
-                                        ?: error("Datei konnte nicht gelesen werden.")
+                                        ?: error("Could not read file.")
                                 }
                                 backupManager.importJson(raw)
                             }.onSuccess {
                                 onDataRestored()
-                                snackbarHostState.showSnackbar("Backup erfolgreich wiederhergestellt.")
+                                snackbarHostState.showSnackbar("Backup restored successfully.")
                             }.onFailure { err ->
-                                snackbarHostState.showSnackbar("Wiederherstellung fehlgeschlagen: ${err.message}")
+                                snackbarHostState.showSnackbar("Restore failed: ${err.message}")
                             }
                         }
                     }
                 ) {
-                    Text("Ersetzen", color = MaterialTheme.colorScheme.error)
+                    Text("Replace", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pendingRestoreUri = null }) {
-                    Text("Abbrechen")
+                    Text("Cancel")
                 }
             }
         )
@@ -260,10 +260,10 @@ fun BackupExportScreen(
         val files = remoteFilesDialogList!!
         AlertDialog(
             onDismissRequest = { remoteFilesDialogList = null },
-            title = { Text("Backup auf Server wählen") },
+            title = { Text("Choose backup on server") },
             text = {
                 if (files.isEmpty()) {
-                    Text("Im Zielordner wurden keine JSON-Backups gefunden.")
+                    Text("No JSON backups found in the target folder.")
                 } else {
                     LazyColumn(
                         modifier = Modifier
@@ -306,7 +306,7 @@ fun BackupExportScreen(
             },
             confirmButton = {
                 TextButton(onClick = { remoteFilesDialogList = null }) {
-                    Text("Schließen")
+                    Text("Close")
                 }
             }
         )
@@ -316,9 +316,9 @@ fun BackupExportScreen(
         val fileToRestore = pendingRemoteRestoreFile!!
         AlertDialog(
             onDismissRequest = { pendingRemoteRestoreFile = null },
-            title = { Text("Server-Backup wiederherstellen?") },
+            title = { Text("Restore server backup?") },
             text = {
-                Text("Alle lokalen Buchungen, Fixkosten und Kategorien werden durch „${fileToRestore.fileName}“ ersetzt.")
+                Text("All local transactions, recurring entries, and categories will be replaced with \"${fileToRestore.fileName}\".")
             },
             confirmButton = {
                 TextButton(
@@ -334,25 +334,25 @@ fun BackupExportScreen(
                                         backupManager.importJson(raw)
                                     }.onSuccess {
                                         onDataRestored()
-                                        snackbarHostState.showSnackbar("Backup von Server wiederhergestellt.")
+                                        snackbarHostState.showSnackbar("Backup restored from server.")
                                     }.onFailure { err ->
-                                        snackbarHostState.showSnackbar("Import fehlgeschlagen: ${err.message}")
+                                        snackbarHostState.showSnackbar("Import failed: ${err.message}")
                                     }
                                 },
                                 onFailure = { err ->
-                                    snackbarHostState.showSnackbar("Download fehlgeschlagen: ${err.message}")
+                                    snackbarHostState.showSnackbar("Download failed: ${err.message}")
                                 }
                             )
                             isWebDavBusy = false
                         }
                     }
                 ) {
-                    Text("Ersetzen", color = MaterialTheme.colorScheme.error)
+                    Text("Replace", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pendingRemoteRestoreFile = null }) {
-                    Text("Abbrechen")
+                    Text("Cancel")
                 }
             }
         )
@@ -361,10 +361,10 @@ fun BackupExportScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Backup, WebDAV & Export") },
+                title = { Text("Backup, WebDAV & export") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Zurück")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -399,12 +399,12 @@ fun BackupExportScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "WebDAV-Backup",
+                                    text = "WebDAV backup",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = "Sichere und stelle deine Backups auf einem eigenen WebDAV-Server oder Cloud-Speicher wieder her.",
+                                    text = "Back up and restore your data using your own WebDAV server or cloud storage.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -437,7 +437,7 @@ fun BackupExportScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "Einrichtung & Hinweise",
+                                        text = "Setup & notes",
                                         style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                                         modifier = Modifier.weight(1f)
@@ -454,17 +454,17 @@ fun BackupExportScreen(
                                         verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Text(
-                                            text = "1. Kopiere die WebDAV-URL deines Servers oder Cloud-Speichers (z. B. https://cloud.example.com/dav/...).",
+                                            text = "1. Copy your server or cloud storage WebDAV URL (e.g. https://cloud.example.com/dav/...).",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSecondaryContainer
                                         )
                                         Text(
-                                            text = "2. Trage Benutzername und Passwort ein – viele Cloud-Dienste nutzen dafür ein separates App-Passwort oder App-Token.",
+                                            text = "2. Enter your username and password — many cloud services use a separate app password or app token.",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSecondaryContainer
                                         )
                                         Text(
-                                            text = "3. Wähle optional einen Zielordner (wird bei Bedarf automatisch angelegt). Zugangsdaten werden verschlüsselt gespeichert und nicht in Backups exportiert.",
+                                            text = "3. Optionally choose a target folder (created automatically if needed). Credentials are stored encrypted and are never included in backups.",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSecondaryContainer
                                         )
@@ -476,7 +476,7 @@ fun BackupExportScreen(
                         OutlinedTextField(
                             value = serverUrl,
                             onValueChange = { serverUrl = it },
-                            label = { Text("WebDAV-URL") },
+                            label = { Text("WebDAV URL") },
                             placeholder = { Text("https://cloud.example.com/dav/...") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
@@ -486,7 +486,7 @@ fun BackupExportScreen(
                         OutlinedTextField(
                             value = remoteFolder,
                             onValueChange = { remoteFolder = it },
-                            label = { Text("Zielordner") },
+                            label = { Text("Target folder") },
                             placeholder = { Text("Haushaltsplaner") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
@@ -495,7 +495,7 @@ fun BackupExportScreen(
                         OutlinedTextField(
                             value = username,
                             onValueChange = { username = it },
-                            label = { Text("Benutzername") },
+                            label = { Text("Username") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -503,7 +503,7 @@ fun BackupExportScreen(
                         OutlinedTextField(
                             value = password,
                             onValueChange = { password = it },
-                            label = { Text("Passwort / App-Token") },
+                            label = { Text("Password / app token") },
                             singleLine = true,
                             visualTransformation = if (passwordVisible) {
                                 VisualTransformation.None
@@ -518,7 +518,7 @@ fun BackupExportScreen(
                                         } else {
                                             Icons.Rounded.Visibility
                                         },
-                                        contentDescription = "Passwort anzeigen"
+                                        contentDescription = "Show password"
                                     )
                                 }
                             },
@@ -532,10 +532,10 @@ fun BackupExportScreen(
                                     Instant.ofEpochMilli(lastBackupMillis!!),
                                     ZoneId.systemDefault()
                                 )
-                                dt.format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"))
+                                dt.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
                             }
                             Text(
-                                text = "Letztes WebDAV-Backup: $formattedTime${lastBackupFileName?.let { " ($it)" }.orEmpty()}",
+                                text = "Last WebDAV backup: $formattedTime${lastBackupFileName?.let { " ($it)" }.orEmpty()}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -549,7 +549,7 @@ fun BackupExportScreen(
                                     val res = webDavClient.testConnection(cfg)
                                     isWebDavBusy = false
                                     snackbarHostState.showSnackbar(
-                                        res.getOrElse { it.message ?: "Verbindung fehlgeschlagen." }
+                                        res.getOrElse { it.message ?: "Connection failed." }
                                     )
                                 }
                             },
@@ -558,7 +558,7 @@ fun BackupExportScreen(
                         ) {
                             Icon(Icons.Rounded.Sync, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Verbindung testen")
+                            Text("Test connection")
                         }
 
                         Button(
@@ -581,7 +581,7 @@ fun BackupExportScreen(
                                         WebDavAutoBackupScheduler.sync(context, cfg)
                                         snackbarHostState.showSnackbar(msg)
                                     }.onFailure { err ->
-                                        snackbarHostState.showSnackbar("Upload fehlgeschlagen: ${err.message}")
+                                        snackbarHostState.showSnackbar("Upload failed: ${err.message}")
                                     }
                                     isWebDavBusy = false
                                 }
@@ -591,7 +591,7 @@ fun BackupExportScreen(
                         ) {
                             Icon(Icons.Rounded.CloudUpload, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Auf Server sichern")
+                            Text("Back up to server")
                         }
 
                         OutlinedButton(
@@ -605,7 +605,7 @@ fun BackupExportScreen(
                                         onSuccess = { files -> remoteFilesDialogList = files },
                                         onFailure = { err ->
                                             snackbarHostState.showSnackbar(
-                                                "Backup-Liste konnte nicht geladen werden: ${err.message}"
+                                                "Could not load backup list: ${err.message}"
                                             )
                                         }
                                     )
@@ -616,7 +616,7 @@ fun BackupExportScreen(
                         ) {
                             Icon(Icons.Rounded.CloudDownload, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Vom Server wiederherstellen")
+                            Text("Restore from server")
                         }
 
                         HorizontalDivider(
@@ -624,18 +624,18 @@ fun BackupExportScreen(
                         )
 
                         Text(
-                            text = "Automatisches Backup",
+                            text = "Automatic backup",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Sichert automatisch im Hintergrund, sobald sich Daten geändert haben. Manuelle Backups werden nie gelöscht.",
+                            text = "Backs up automatically in the background whenever data changes. Manual backups are never deleted.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
                         Text(
-                            text = "Intervall",
+                            text = "Interval",
                             style = MaterialTheme.typography.labelLarge
                         )
                         FlowRow(
@@ -663,12 +663,12 @@ fun BackupExportScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "Nur im WLAN",
+                                            text = "Wi-Fi only",
                                             style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = FontWeight.Medium
                                         )
                                         Text(
-                                            text = "Spart mobiles Datenvolumen",
+                                            text = "Saves mobile data",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -683,7 +683,7 @@ fun BackupExportScreen(
                                 }
 
                                 Text(
-                                    text = "Auto-Backups behalten",
+                                    text = "Auto-backups to keep",
                                     style = MaterialTheme.typography.labelLarge
                                 )
                                 FlowRow(
@@ -691,7 +691,7 @@ fun BackupExportScreen(
                                     verticalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     WebDavAutoBackupRetention.RETENTION_OPTIONS.forEach { count ->
-                                        val label = if (count == 0) "Alle" else "$count"
+                                        val label = if (count == 0) "All" else "$count"
                                         FilterChip(
                                             selected = autoBackupRetentionCount == count,
                                             onClick = {
@@ -705,7 +705,7 @@ fun BackupExportScreen(
 
                                 if (serverUrl.isBlank() || username.isBlank() || password.isBlank()) {
                                     Text(
-                                        text = "Bitte oben zuerst WebDAV-URL, Benutzername und Passwort eintragen, damit der Zeitplan aktiv wird.",
+                                        text = "Please enter the WebDAV URL, username, and password above first to activate the schedule.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.error
                                     )
@@ -720,11 +720,11 @@ fun BackupExportScreen(
                                         Instant.ofEpochMilli(millis),
                                         ZoneId.systemDefault()
                                     )
-                                    dt.format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"))
+                                    dt.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
                                 }
                             }
                             val statusText = listOfNotNull(
-                                formattedAutoTime?.let { "Letzter Lauf: $it" },
+                                formattedAutoTime?.let { "Last run: $it" },
                                 lastAutoBackupStatus
                             ).joinToString(" · ")
                             Text(
@@ -746,13 +746,13 @@ fun BackupExportScreen(
                 ) {
                     Column(modifier = Modifier.padding(20.dp)) {
                         Text(
-                            text = "Vollständiges Backup (JSON)",
+                            text = "Full backup (JSON)",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Sichert alle Kategorien, Fixkosten, Buchungen, Tankdaten und Einstellungen lokal in einer Datei. Ideal für Handywechsel.",
+                            text = "Saves all categories, recurring entries, transactions, fuel data, and settings locally in a single file. Ideal when switching phones.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -765,7 +765,7 @@ fun BackupExportScreen(
                         ) {
                             Icon(Icons.Rounded.Download, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("JSON-Backup erstellen")
+                            Text("Create JSON backup")
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         OutlinedButton(
@@ -776,7 +776,7 @@ fun BackupExportScreen(
                         ) {
                             Icon(Icons.Rounded.Upload, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("JSON-Backup wiederherstellen")
+                            Text("Restore JSON backup")
                         }
                     }
                 }
@@ -791,13 +791,13 @@ fun BackupExportScreen(
                 ) {
                     Column(modifier = Modifier.padding(20.dp)) {
                         Text(
-                            text = "CSV-Export (Excel / LibreOffice)",
+                            text = "CSV export (Excel / LibreOffice)",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "UTF-8 mit Semikolon und deutschem Kommaformat.",
+                            text = "UTF-8 with semicolon separator and decimal comma format.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -822,7 +822,7 @@ fun BackupExportScreen(
                         ) {
                             Icon(Icons.Rounded.TableChart, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Export: Gesamtes Jahr ${selectedMonth.year}")
+                            Text("Export: Full year ${selectedMonth.year}")
                         }
                     }
                 }

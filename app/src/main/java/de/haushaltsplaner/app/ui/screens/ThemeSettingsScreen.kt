@@ -64,7 +64,7 @@ fun ThemeSettingsScreen(
                 title = { Text("Design & Themes") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Zurück")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -89,7 +89,7 @@ fun ThemeSettingsScreen(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "Erscheinungsbild",
+                            text = "Appearance",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -128,12 +128,12 @@ fun ThemeSettingsScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Material You (Dynamische Farben)",
+                                        text = "Material You (dynamic colors)",
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     Text(
-                                        text = "Passt Farben automatisch an dein Hintergrundbild an",
+                                        text = "Automatically matches colors to your wallpaper",
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -149,7 +149,7 @@ fun ThemeSettingsScreen(
                         }
 
                         Text(
-                            text = "Farbpalette",
+                            text = "Color palette",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = if (supportsDynamicColor && preferences.dynamicColor) {
@@ -160,7 +160,7 @@ fun ThemeSettingsScreen(
                         )
                         if (supportsDynamicColor && preferences.dynamicColor) {
                             Text(
-                                text = "Deaktiviere „Material You“, um eine eigene Farbpalette zu wählen.",
+                                text = "Disable \"Material You\" to choose a custom color palette.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -206,7 +206,7 @@ fun ThemeSettingsScreen(
                                         if (isSelected) {
                                             Icon(
                                                 imageVector = Icons.Rounded.Check,
-                                                contentDescription = "Ausgewählt",
+                                                contentDescription = "Selected",
                                                 tint = Color.White,
                                                 modifier = Modifier.size(20.dp)
                                             )
@@ -237,8 +237,8 @@ fun ThemeSettingsScreen(
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     SettingsSwitchRow(
-                        title = "AMOLED-Schwarz im Dunkelmodus",
-                        subtitle = "Tiefe schwarze Hintergründe für OLED-Displays",
+                        title = "AMOLED black in dark mode",
+                        subtitle = "Pure black backgrounds for OLED displays",
                         checked = preferences.amoledDark,
                         onCheckedChange = { checked ->
                             onUpdatePreferences { it.copy(amoledDark = checked) }
@@ -249,8 +249,8 @@ fun ThemeSettingsScreen(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
                     )
                     SettingsSwitchRow(
-                        title = "Kompakte Listenansicht",
-                        subtitle = "Mehr Buchungen gleichzeitig auf dem Bildschirm",
+                        title = "Compact list view",
+                        subtitle = "Show more transactions on screen at once",
                         checked = preferences.compactListMode,
                         onCheckedChange = { checked ->
                             onUpdatePreferences { it.copy(compactListMode = checked) }

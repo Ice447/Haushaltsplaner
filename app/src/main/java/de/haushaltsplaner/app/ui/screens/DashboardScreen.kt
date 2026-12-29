@@ -119,7 +119,7 @@ fun DashboardScreen(
                 IconButton(onClick = onCustomizeClick) {
                     Icon(
                         imageVector = Icons.Rounded.Tune,
-                        contentDescription = "Übersicht anpassen",
+                        contentDescription = "Customize overview",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -142,17 +142,17 @@ fun DashboardScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = "Alle Karten sind ausgeblendet.",
+                            text = "All cards are hidden.",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Wähle aus, welche Informationen du auf deiner Übersicht sehen möchtest.",
+                            text = "Choose which information you want to see on your overview.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Button(onClick = onCustomizeClick) {
-                            Text("Übersicht anpassen")
+                            Text("Customize overview")
                         }
                     }
                 }
@@ -228,7 +228,7 @@ private fun HeroSummaryCard(
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             DashboardCardHeader(
-                title = "Monatssaldo",
+                title = "Monthly Balance",
                 onClick = onClick
             )
             Spacer(modifier = Modifier.height(6.dp))
@@ -263,7 +263,7 @@ private fun HeroSummaryCard(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "Einnahmen",
+                                text = "Income",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -295,7 +295,7 @@ private fun HeroSummaryCard(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "Ausgaben",
+                                text = "Expenses",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -316,7 +316,7 @@ private fun HeroSummaryCard(
             if (showRecurringSplit && summary.totalExpenseCents > 0L) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Fixkosten: ${MoneyFormatter.formatCents(summary.recurringExpenseCents)} · Variabel: ${MoneyFormatter.formatCents(summary.variableExpenseCents)}",
+                    text = "Fixed: ${MoneyFormatter.formatCents(summary.recurringExpenseCents)} · Variable: ${MoneyFormatter.formatCents(summary.variableExpenseCents)}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -343,7 +343,7 @@ private fun MonthlyBudgetCard(
             if (budget != null && progress != null) {
                 val pct = (progress * 100f).roundToInt()
                 DashboardCardHeader(
-                    title = "Monatsbudget",
+                    title = "Monthly Budget",
                     trailingText = "$pct %",
                     trailingTextColor = budgetStatusColor(progress),
                     onClick = onClick
@@ -360,18 +360,18 @@ private fun MonthlyBudgetCard(
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = if (remaining >= 0) {
-                        "Noch ${MoneyFormatter.formatCents(remaining)} verfügbar"
+                        "${MoneyFormatter.formatCents(remaining)} remaining"
                     } else {
-                        "Budget um ${MoneyFormatter.formatCents(-remaining)} überschritten"
+                        "Budget exceeded by ${MoneyFormatter.formatCents(-remaining)}"
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
                 DashboardCardHeader(
-                    title = "Monatsbudget",
-                    subtitle = "Noch kein Limit festgelegt",
-                    trailingText = "Festlegen",
+                    title = "Monthly Budget",
+                    subtitle = "No limit set yet",
+                    trailingText = "Set",
                     onClick = onClick
                 )
             }
@@ -393,7 +393,7 @@ private fun CategoryBreakdownCard(
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             DashboardCardHeader(
-                title = "Ausgaben nach Kategorie",
+                title = "Spending by Category",
                 onClick = onHeaderClick
             )
             Spacer(modifier = Modifier.height(16.dp))
@@ -406,7 +406,7 @@ private fun CategoryBreakdownCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Noch keine Ausgaben in diesem Monat.",
+                        text = "No expenses this month.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -488,7 +488,7 @@ private fun TrendMiniCard(
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             DashboardCardHeader(
-                title = "6-Monats-Verlauf",
+                title = "6-Month Trend",
                 onClick = onHeaderClick
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -512,7 +512,7 @@ private fun RecentTransactionsCard(
     ) {
         Column(modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)) {
             DashboardCardHeader(
-                title = "Letzte Buchungen",
+                title = "Recent Transactions",
                 onClick = onHeaderClick,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
             )
@@ -525,7 +525,7 @@ private fun RecentTransactionsCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Tippe auf +, um deine erste Buchung einzutragen.",
+                        text = "Tap + to add your first transaction.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -565,7 +565,7 @@ private fun SavingsRateCard(
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             DashboardCardHeader(
-                title = "Sparquote & Tagesschnitt",
+                title = "Savings Rate & Daily Average",
                 onClick = onClick
             )
             Spacer(modifier = Modifier.height(14.dp))
@@ -580,7 +580,7 @@ private fun SavingsRateCard(
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(
-                            text = "Sparquote",
+                            text = "Savings Rate",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -605,7 +605,7 @@ private fun SavingsRateCard(
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(
-                            text = "Ø variabel / Tag",
+                            text = "Avg. variable / day",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -622,7 +622,7 @@ private fun SavingsRateCard(
             }
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = "Monatsprognose: ${MoneyFormatter.formatCents(metrics.projectedMonthExpenseCents)} (Tag ${metrics.elapsedDays} von ${metrics.totalDaysInMonth})",
+                text = "Monthly forecast: ${MoneyFormatter.formatCents(metrics.projectedMonthExpenseCents)} (day ${metrics.elapsedDays} of ${metrics.totalDaysInMonth})",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -644,7 +644,7 @@ private fun UpcomingRecurringCard(
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             DashboardCardHeader(
-                title = "Anstehende Fixkosten",
+                title = "Upcoming Recurring",
                 trailingText = if (items.isNotEmpty()) {
                     MoneyFormatter.formatCents(items.sumOf { it.ruleWithCategory.rule.amountCents })
                 } else null,
@@ -653,7 +653,7 @@ private fun UpcomingRecurringCard(
             Spacer(modifier = Modifier.height(12.dp))
             if (items.isEmpty()) {
                 Text(
-                    text = "Keine weiteren Fixkosten mehr offen in diesem Monat.",
+                    text = "No more recurring items due this month.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -674,7 +674,7 @@ private fun UpcomingRecurringCard(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "Fällig am ${DateFormatter.formatDate(entry.dueDate)}",
+                                    text = "Due ${DateFormatter.formatDate(entry.dueDate)}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -707,13 +707,13 @@ private fun TopExpensesCard(
     ) {
         Column(modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)) {
             DashboardCardHeader(
-                title = "Größte Ausgaben",
+                title = "Top Expenses",
                 onClick = onHeaderClick,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
             )
             if (items.isEmpty()) {
                 Text(
-                    text = "Noch keine Ausgaben in diesem Monat.",
+                    text = "No expenses this month.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)

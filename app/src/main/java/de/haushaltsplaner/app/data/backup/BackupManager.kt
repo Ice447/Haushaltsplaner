@@ -137,10 +137,10 @@ object BackupSerializer {
     fun decode(rawJson: String): BackupPayload {
         val payload = json.decodeFromString<BackupPayload>(rawJson)
         require(payload.schemaVersion in 1..1) {
-            "Nicht unterstützte Backup-Version: ${payload.schemaVersion}"
+            "Unsupported backup version: ${payload.schemaVersion}"
         }
         require(payload.categories.isNotEmpty()) {
-            "Backup enthält keine Kategorien."
+            "Backup contains no categories."
         }
         return payload
     }
@@ -149,7 +149,7 @@ object BackupSerializer {
         val sb = StringBuilder()
         // UTF-8 BOM for Excel compatibility
         sb.append('\uFEFF')
-        sb.append("Datum;Typ;Kategorie;Beschreibung;Betrag (EUR);Wiederkehrend;Notiz\r\n")
+        sb.append("Date;Type;Category;Description;Amount (EUR);Recurring;Note\r\n")
 
         for (item in transactions.sortedBy { it.transaction.dateEpochDay }) {
             val tx = item.transaction
@@ -159,7 +159,7 @@ object BackupSerializer {
             val title = escapeCsv(tx.title.ifBlank { item.category.name })
             val signedCents = if (tx.type == TransactionType.EXPENSE) -tx.amountCents else tx.amountCents
             val amount = MoneyFormatter.formatCsvDecimal(signedCents)
-            val recurring = if (tx.recurringRuleId != null) "Ja" else "Nein"
+            val recurring = if (tx.recurringRuleId != null) "Yes" else "No"
             val note = escapeCsv(tx.note)
 
             sb.append("$date;$typeLabel;$category;$title;$amount;$recurring;$note\r\n")

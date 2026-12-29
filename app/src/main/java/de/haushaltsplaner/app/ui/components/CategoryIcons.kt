@@ -34,28 +34,28 @@ data class CategoryIconOption(
 
 object CategoryIcons {
     val all: List<CategoryIconOption> = listOf(
-        CategoryIconOption("home", Icons.Rounded.Home, "Wohnen"),
-        CategoryIconOption("shopping_cart", Icons.Rounded.ShoppingCart, "Einkauf"),
-        CategoryIconOption("directions_car", Icons.Rounded.DirectionsCar, "Auto"),
-        CategoryIconOption("local_gas_station", Icons.Rounded.LocalGasStation, "Tanken"),
-        CategoryIconOption("restaurant", Icons.Rounded.Restaurant, "Essen"),
-        CategoryIconOption("coffee", Icons.Rounded.Coffee, "Café"),
-        CategoryIconOption("subscriptions", Icons.Rounded.Subscriptions, "Abos"),
-        CategoryIconOption("phone", Icons.Rounded.PhoneAndroid, "Handy"),
-        CategoryIconOption("favorite", Icons.Rounded.Favorite, "Gesundheit"),
+        CategoryIconOption("home", Icons.Rounded.Home, "Housing"),
+        CategoryIconOption("shopping_cart", Icons.Rounded.ShoppingCart, "Groceries"),
+        CategoryIconOption("directions_car", Icons.Rounded.DirectionsCar, "Car"),
+        CategoryIconOption("local_gas_station", Icons.Rounded.LocalGasStation, "Fuel"),
+        CategoryIconOption("restaurant", Icons.Rounded.Restaurant, "Dining"),
+        CategoryIconOption("coffee", Icons.Rounded.Coffee, "Coffee"),
+        CategoryIconOption("subscriptions", Icons.Rounded.Subscriptions, "Subscriptions"),
+        CategoryIconOption("phone", Icons.Rounded.PhoneAndroid, "Phone"),
+        CategoryIconOption("favorite", Icons.Rounded.Favorite, "Health"),
         CategoryIconOption("shopping_bag", Icons.Rounded.ShoppingBag, "Shopping"),
-        CategoryIconOption("checkroom", Icons.Rounded.Checkroom, "Kleidung"),
-        CategoryIconOption("sports_esports", Icons.Rounded.SportsEsports, "Freizeit"),
-        CategoryIconOption("flight", Icons.Rounded.Flight, "Urlaub"),
-        CategoryIconOption("school", Icons.Rounded.School, "Bildung"),
-        CategoryIconOption("child_care", Icons.Rounded.ChildCare, "Kinder"),
-        CategoryIconOption("pets", Icons.Rounded.Pets, "Haustier"),
-        CategoryIconOption("receipt_long", Icons.AutoMirrored.Rounded.ReceiptLong, "Rechnung"),
-        CategoryIconOption("work", Icons.Rounded.Work, "Gehalt"),
-        CategoryIconOption("payments", Icons.Rounded.Payments, "Einnahme"),
+        CategoryIconOption("checkroom", Icons.Rounded.Checkroom, "Clothing"),
+        CategoryIconOption("sports_esports", Icons.Rounded.SportsEsports, "Leisure"),
+        CategoryIconOption("flight", Icons.Rounded.Flight, "Travel"),
+        CategoryIconOption("school", Icons.Rounded.School, "Education"),
+        CategoryIconOption("child_care", Icons.Rounded.ChildCare, "Kids"),
+        CategoryIconOption("pets", Icons.Rounded.Pets, "Pets"),
+        CategoryIconOption("receipt_long", Icons.AutoMirrored.Rounded.ReceiptLong, "Bills"),
+        CategoryIconOption("work", Icons.Rounded.Work, "Salary"),
+        CategoryIconOption("payments", Icons.Rounded.Payments, "Income"),
         CategoryIconOption("account_balance", Icons.Rounded.AccountBalance, "Bank"),
-        CategoryIconOption("savings", Icons.Rounded.Savings, "Sparen"),
-        CategoryIconOption("category", Icons.Rounded.Category, "Sonstiges")
+        CategoryIconOption("savings", Icons.Rounded.Savings, "Savings"),
+        CategoryIconOption("category", Icons.Rounded.Category, "Other")
     )
 
     private val iconMap = all.associate { it.key to it.icon }

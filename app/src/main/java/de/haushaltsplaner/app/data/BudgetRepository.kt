@@ -53,19 +53,19 @@ class BudgetRepository(private val database: AppDatabase) {
     suspend fun seedDefaultCategoriesIfNeeded() {
         if (categoryDao.count() > 0) return
         val defaults = listOf(
-            CategoryEntity(name = "Wohnen", type = TransactionType.EXPENSE, iconKey = "home", colorArgb = 0xFF3B82F6, sortOrder = 0),
-            CategoryEntity(name = "Lebensmittel", type = TransactionType.EXPENSE, iconKey = "shopping_cart", colorArgb = 0xFF10B981, sortOrder = 1),
-            CategoryEntity(name = "Mobilität", type = TransactionType.EXPENSE, iconKey = "directions_car", colorArgb = 0xFFF59E0B, sortOrder = 2),
-            CategoryEntity(name = "Tanken", type = TransactionType.EXPENSE, iconKey = "local_gas_station", colorArgb = 0xFFF97316, sortOrder = 3, isFuelCategory = true),
-            CategoryEntity(name = "Gastronomie", type = TransactionType.EXPENSE, iconKey = "restaurant", colorArgb = 0xFFEF4444, sortOrder = 4),
-            CategoryEntity(name = "Abos & Verträge", type = TransactionType.EXPENSE, iconKey = "subscriptions", colorArgb = 0xFF8B5CF6, sortOrder = 5),
-            CategoryEntity(name = "Gesundheit", type = TransactionType.EXPENSE, iconKey = "favorite", colorArgb = 0xFFEC4899, sortOrder = 6),
+            CategoryEntity(name = "Housing", type = TransactionType.EXPENSE, iconKey = "home", colorArgb = 0xFF3B82F6, sortOrder = 0),
+            CategoryEntity(name = "Groceries", type = TransactionType.EXPENSE, iconKey = "shopping_cart", colorArgb = 0xFF10B981, sortOrder = 1),
+            CategoryEntity(name = "Mobility", type = TransactionType.EXPENSE, iconKey = "directions_car", colorArgb = 0xFFF59E0B, sortOrder = 2),
+            CategoryEntity(name = "Fuel", type = TransactionType.EXPENSE, iconKey = "local_gas_station", colorArgb = 0xFFF97316, sortOrder = 3, isFuelCategory = true),
+            CategoryEntity(name = "Dining", type = TransactionType.EXPENSE, iconKey = "restaurant", colorArgb = 0xFFEF4444, sortOrder = 4),
+            CategoryEntity(name = "Subscriptions", type = TransactionType.EXPENSE, iconKey = "subscriptions", colorArgb = 0xFF8B5CF6, sortOrder = 5),
+            CategoryEntity(name = "Health", type = TransactionType.EXPENSE, iconKey = "favorite", colorArgb = 0xFFEC4899, sortOrder = 6),
             CategoryEntity(name = "Shopping", type = TransactionType.EXPENSE, iconKey = "shopping_bag", colorArgb = 0xFFF97316, sortOrder = 7),
-            CategoryEntity(name = "Freizeit", type = TransactionType.EXPENSE, iconKey = "sports_esports", colorArgb = 0xFF06B6D4, sortOrder = 8),
-            CategoryEntity(name = "Sonstiges", type = TransactionType.EXPENSE, iconKey = "category", colorArgb = 0xFF64748B, sortOrder = 9),
-            CategoryEntity(name = "Gehalt", type = TransactionType.INCOME, iconKey = "work", colorArgb = 0xFF059669, sortOrder = 0),
-            CategoryEntity(name = "Nebenjob", type = TransactionType.INCOME, iconKey = "payments", colorArgb = 0xFF0EA5E9, sortOrder = 1),
-            CategoryEntity(name = "Sonstiges", type = TransactionType.INCOME, iconKey = "savings", colorArgb = 0xFF6366F1, sortOrder = 2)
+            CategoryEntity(name = "Leisure", type = TransactionType.EXPENSE, iconKey = "sports_esports", colorArgb = 0xFF06B6D4, sortOrder = 8),
+            CategoryEntity(name = "Other", type = TransactionType.EXPENSE, iconKey = "category", colorArgb = 0xFF64748B, sortOrder = 9),
+            CategoryEntity(name = "Salary", type = TransactionType.INCOME, iconKey = "work", colorArgb = 0xFF059669, sortOrder = 0),
+            CategoryEntity(name = "Side Income", type = TransactionType.INCOME, iconKey = "payments", colorArgb = 0xFF0EA5E9, sortOrder = 1),
+            CategoryEntity(name = "Other", type = TransactionType.INCOME, iconKey = "savings", colorArgb = 0xFF6366F1, sortOrder = 2)
         )
         categoryDao.insertAll(defaults)
     }
@@ -75,7 +75,7 @@ class BudgetRepository(private val database: AppDatabase) {
         if (categoryDao.countFuelCategories() == 0) {
             categoryDao.insert(
                 CategoryEntity(
-                    name = "Tanken",
+                    name = "Fuel",
                     type = TransactionType.EXPENSE,
                     iconKey = "local_gas_station",
                     colorArgb = 0xFFF97316,

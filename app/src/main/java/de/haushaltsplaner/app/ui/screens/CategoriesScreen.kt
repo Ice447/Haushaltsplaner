@@ -85,10 +85,10 @@ fun CategoriesScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Kategorien & Budgets") },
+                title = { Text("Categories & Budgets") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Zurück")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -106,7 +106,7 @@ fun CategoriesScreen(
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = "Neue Kategorie")
+                Icon(Icons.Rounded.Add, contentDescription = "New category")
             }
         }
     ) { innerPadding ->
@@ -163,8 +163,8 @@ fun CategoriesScreen(
                                 if (cat.type == TransactionType.EXPENSE) {
                                     Text(
                                         text = cat.monthlyBudgetCents?.let {
-                                            "Limit: ${MoneyFormatter.formatCents(it)} / Monat"
-                                        } ?: "Kein Limit",
+                                            "Limit: ${MoneyFormatter.formatCents(it)} / month"
+                                        } ?: "No limit",
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -174,7 +174,7 @@ fun CategoriesScreen(
                                 IconButton(onClick = { onSetArchived(cat.id, true) }) {
                                     Icon(
                                         imageVector = Icons.Rounded.Archive,
-                                        contentDescription = "Archivieren",
+                                        contentDescription = "Archive",
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -194,8 +194,8 @@ fun CategoriesScreen(
                 item {
                     TextButton(onClick = { showArchived = !showArchived }) {
                         Text(
-                            if (showArchived) "Archivierte ausblenden (${archivedList.size})"
-                            else "Archivierte anzeigen (${archivedList.size})"
+                            if (showArchived) "Hide archived (${archivedList.size})"
+                            else "Show archived (${archivedList.size})"
                         )
                     }
                 }
@@ -224,7 +224,7 @@ fun CategoriesScreen(
                                     IconButton(onClick = { onSetArchived(cat.id, false) }) {
                                         Icon(
                                             imageVector = Icons.Rounded.Unarchive,
-                                            contentDescription = "Wiederherstellen",
+                                            contentDescription = "Restore",
                                             tint = MaterialTheme.colorScheme.primary
                                         )
                                     }

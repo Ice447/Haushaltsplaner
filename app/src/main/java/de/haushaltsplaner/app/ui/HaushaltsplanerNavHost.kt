@@ -75,15 +75,15 @@ import de.haushaltsplaner.app.ui.screens.TransactionsScreen
 import kotlinx.coroutines.launch
 
 sealed class AppRoute(val route: String, val label: String, val icon: ImageVector? = null) {
-    data object Dashboard : AppRoute("dashboard", "Übersicht", Icons.Rounded.Dashboard)
-    data object Transactions : AppRoute("transactions", "Buchungen", Icons.AutoMirrored.Rounded.ListAlt)
-    data object Recurring : AppRoute("recurring", "Fixkosten", Icons.Rounded.Repeat)
-    data object More : AppRoute("more", "Mehr", Icons.Rounded.Menu)
-    data object Categories : AppRoute("categories", "Kategorien")
-    data object FuelSettings : AppRoute("fuel_settings", "Tanken & Fahrzeug")
+    data object Dashboard : AppRoute("dashboard", "Overview", Icons.Rounded.Dashboard)
+    data object Transactions : AppRoute("transactions", "Transactions", Icons.AutoMirrored.Rounded.ListAlt)
+    data object Recurring : AppRoute("recurring", "Recurring", Icons.Rounded.Repeat)
+    data object More : AppRoute("more", "More", Icons.Rounded.Menu)
+    data object Categories : AppRoute("categories", "Categories")
+    data object FuelSettings : AppRoute("fuel_settings", "Fuel & Vehicle")
     data object ThemeSettings : AppRoute("theme_settings", "Design & Themes")
-    data object AppSettings : AppRoute("app_settings", "App-Einstellungen")
-    data object Statistics : AppRoute("statistics", "Statistiken")
+    data object AppSettings : AppRoute("app_settings", "App Settings")
+    data object Statistics : AppRoute("statistics", "Statistics")
     data object Backup : AppRoute("backup", "Backup & Export")
 }
 
@@ -142,13 +142,13 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
             scope.launch {
                 snackbarHostState.currentSnackbarData?.dismiss()
                 val message = if (deleted.recurringRuleId != null) {
-                    "Fixkosten-Buchung für diesen Monat übersprungen"
+                    "Recurring transaction skipped for this month"
                 } else {
-                    "Buchung gelöscht"
+                    "Transaction deleted"
                 }
                 val result = snackbarHostState.showSnackbar(
                     message = message,
-                    actionLabel = "Rückgängig",
+                    actionLabel = "Undo",
                     duration = SnackbarDuration.Short
                 )
                 if (result == SnackbarResult.ActionPerformed) {
@@ -342,7 +342,7 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
                             containerColor = MaterialTheme.colorScheme.primaryContainer,
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                         ) {
-                            Icon(Icons.Rounded.Add, contentDescription = "Neue Buchung")
+                            Icon(Icons.Rounded.Add, contentDescription = "New transaction")
                         }
                     }
                 }
@@ -356,7 +356,7 @@ fun HaushaltsplanerNavHost(viewModel: MainViewModel) {
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                     ) {
-                        Icon(Icons.Rounded.Add, contentDescription = "Neuer Dauerposten")
+                        Icon(Icons.Rounded.Add, contentDescription = "New recurring item")
                     }
                 }
             }

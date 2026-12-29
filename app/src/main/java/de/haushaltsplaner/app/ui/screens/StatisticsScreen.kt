@@ -64,17 +64,17 @@ fun StatisticsScreen(
     vehicleName: String = "",
     onBack: () -> Unit
 ) {
-    var periodIndex by remember { mutableIntStateOf(0) } // 0 = Monat, 1 = Jahr
+    var periodIndex by remember { mutableIntStateOf(0) } // 0 = Month, 1 = Year
     val breakdown = if (periodIndex == 0) monthlySummary.expenseByCategory else yearExpenseBreakdown
     val total = remember(breakdown) { breakdown.sumOf { it.totalCents } }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Statistiken") },
+                title = { Text("Statistics") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Zurück")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -99,12 +99,12 @@ fun StatisticsScreen(
                 ) {
                     Column(modifier = Modifier.padding(20.dp)) {
                         Text(
-                            text = "6-Monats-Verlauf",
+                            text = "6-Month Trend",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Einnahmen vs. Ausgaben bis ${DateFormatter.formatMonthLabel(selectedMonth)}",
+                            text = "Income vs. expenses up to ${DateFormatter.formatMonthLabel(selectedMonth)}",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -123,13 +123,13 @@ fun StatisticsScreen(
                 ) {
                     Column(modifier = Modifier.padding(20.dp)) {
                         Text(
-                            text = "Kategorie-Auswertung (Ausgaben)",
+                            text = "Category Breakdown (Expenses)",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            listOf("Monat", "Jahr ${selectedMonth.year}").forEachIndexed { idx, label ->
+                            listOf("Month", "Year ${selectedMonth.year}").forEachIndexed { idx, label ->
                                 SegmentedButton(
                                     selected = periodIndex == idx,
                                     onClick = { periodIndex = idx },
@@ -149,7 +149,7 @@ fun StatisticsScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "Keine Ausgaben in diesem Zeitraum.",
+                                    text = "No expenses in this period.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -160,7 +160,7 @@ fun StatisticsScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "Gesamt",
+                                    text = "Total",
                                     style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

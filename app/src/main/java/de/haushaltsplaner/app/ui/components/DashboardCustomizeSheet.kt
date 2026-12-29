@@ -72,12 +72,12 @@ fun DashboardCustomizeSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Übersicht anpassen",
+                        text = "Customize Overview",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold
                     )
                     TextButton(onClick = onReset) {
-                        Text("Zurücksetzen")
+                        Text("Reset")
                     }
                 }
             }
@@ -85,7 +85,7 @@ fun DashboardCustomizeSheet(
             item(key = "cards-order") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Karten & Reihenfolge",
+                        text = "Cards & Order",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -128,7 +128,7 @@ fun DashboardCustomizeSheet(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.KeyboardArrowUp,
-                                        contentDescription = "Nach oben"
+                                        contentDescription = "Move up"
                                     )
                                 }
                                 IconButton(
@@ -138,7 +138,7 @@ fun DashboardCustomizeSheet(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.KeyboardArrowDown,
-                                        contentDescription = "Nach unten"
+                                        contentDescription = "Move down"
                                     )
                                 }
                                 Switch(
@@ -162,7 +162,7 @@ fun DashboardCustomizeSheet(
             item(key = "options") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Darstellungs-Optionen",
+                        text = "Display Options",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -182,12 +182,12 @@ fun DashboardCustomizeSheet(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Fixkosten & Variabel anzeigen",
+                                    text = "Show Fixed & Variable Split",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Medium
                                 )
                                 Text(
-                                    text = "Aufschlüsselung in der Monatssaldo-Karte",
+                                    text = "Breakdown inside the Monthly Balance card",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -212,12 +212,12 @@ fun DashboardCustomizeSheet(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Donut-Diagramm anzeigen",
+                                    text = "Show Donut Chart",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Medium
                                 )
                                 Text(
-                                    text = "Sonst nur kompakte Kategorieliste",
+                                    text = "Otherwise show a compact category list",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -242,12 +242,12 @@ fun DashboardCustomizeSheet(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Ø Verbrauch auf 100 km",
+                                    text = "Avg. Consumption per 100 km",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Medium
                                 )
                                 Text(
-                                    text = "Durchschnittsverbrauch in der Tank-Karte",
+                                    text = "Average fuel consumption in the fuel card",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -272,12 +272,12 @@ fun DashboardCustomizeSheet(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Kosten pro 100 km",
+                                    text = "Cost per 100 km",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Medium
                                 )
                                 Text(
-                                    text = "Berechnete Kraftstoffkosten je 100 km",
+                                    text = "Calculated fuel cost per 100 km",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -302,12 +302,12 @@ fun DashboardCustomizeSheet(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Strecke- & Verbrauchs-Graph",
+                                    text = "Trip & Consumption Chart",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Medium
                                 )
                                 Text(
-                                    text = "Verlauf von Strecke, Verbrauch & Kosten/100 km",
+                                    text = "History of distance, consumption & cost/100 km",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -329,7 +329,7 @@ fun DashboardCustomizeSheet(
                                 .padding(horizontal = 16.dp, vertical = 12.dp)
                         ) {
                             Text(
-                                text = "Anzahl „Letzte Buchungen“",
+                                text = "\"Recent Transactions\" count",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Medium
                             )

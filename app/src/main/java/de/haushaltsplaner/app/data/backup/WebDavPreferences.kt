@@ -12,9 +12,9 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 enum class AutoBackupInterval(val label: String, val repeatDays: Long?) {
-    OFF("Aus", null),
-    DAILY("Täglich", 1L),
-    WEEKLY("Wöchentlich", 7L)
+    OFF("Off", null),
+    DAILY("Daily", 1L),
+    WEEKLY("Weekly", 7L)
 }
 
 data class WebDavConfig(

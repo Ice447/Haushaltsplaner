@@ -88,7 +88,7 @@ fun MoreScreen(
     ) {
         item {
             Text(
-                text = "Mehr",
+                text = "More",
                 style = MaterialTheme.typography.headlineMedium
             )
         }
@@ -112,8 +112,8 @@ fun MoreScreen(
                 )
                 MenuRow(
                     icon = Icons.Rounded.Tune,
-                    title = "Übersicht anpassen",
-                    subtitle = "$visibleCount von $totalCount Karten aktiv",
+                    title = "Customize overview",
+                    subtitle = "$visibleCount of $totalCount cards active",
                     onClick = onOpenDashboardCustomize
                 )
             }
@@ -128,9 +128,9 @@ fun MoreScreen(
             ) {
                 MenuRow(
                     icon = Icons.Rounded.AccountBalanceWallet,
-                    title = "Gesamt-Monatsbudget",
+                    title = "Overall monthly budget",
                     subtitle = overallBudgetCents?.let { MoneyFormatter.formatCents(it) }
-                        ?: "Nicht festgelegt",
+                        ?: "Not set",
                     onClick = { showBudgetDialog = true }
                 )
                 HorizontalDivider(
@@ -139,8 +139,8 @@ fun MoreScreen(
                 )
                 MenuRow(
                     icon = Icons.Rounded.Category,
-                    title = "Kategorien & Budgets",
-                    subtitle = "Eigene Kategorien, Icons und Limits verwalten",
+                    title = "Categories & budgets",
+                    subtitle = "Manage custom categories, icons, and limits",
                     onClick = onOpenCategories
                 )
                 HorizontalDivider(
@@ -149,11 +149,11 @@ fun MoreScreen(
                 )
                 MenuRow(
                     icon = Icons.Rounded.LocalGasStation,
-                    title = "Tanken & Fahrzeug",
+                    title = "Fuel & vehicle",
                     subtitle = if (preferences.fuelTrackingEnabled) {
-                        preferences.vehicleName.ifBlank { "Kraftstoff, Verbrauch & Kilometer-Graph" }
+                        preferences.vehicleName.ifBlank { "Fuel, consumption & mileage chart" }
                     } else {
-                        "Deaktiviert"
+                        "Disabled"
                     },
                     onClick = onOpenFuelSettings
                 )
@@ -163,8 +163,8 @@ fun MoreScreen(
                 )
                 MenuRow(
                     icon = Icons.Rounded.BarChart,
-                    title = "Statistiken",
-                    subtitle = "6-Monats-Verlauf, Jahr & Fahrzeug",
+                    title = "Statistics",
+                    subtitle = "6-month trend, year & vehicle",
                     onClick = onOpenStatistics
                 )
             }
@@ -179,8 +179,8 @@ fun MoreScreen(
             ) {
                 MenuRow(
                     icon = Icons.Rounded.Settings,
-                    title = "App-Einstellungen",
-                    subtitle = "Gesten, Tastatur, Währung, Animationen & mehr",
+                    title = "App settings",
+                    subtitle = "Gestures, keyboard, currency, animations & more",
                     onClick = onOpenAppSettings
                 )
                 HorizontalDivider(
@@ -189,8 +189,8 @@ fun MoreScreen(
                 )
                 MenuRow(
                     icon = Icons.Rounded.CloudDone,
-                    title = "Backup, WebDAV & Export",
-                    subtitle = "Lokales JSON, WebDAV-Backup & CSV-Export",
+                    title = "Backup, WebDAV & export",
+                    subtitle = "Local JSON, WebDAV backup & CSV export",
                     onClick = onOpenBackup
                 )
             }
@@ -208,7 +208,7 @@ fun MoreScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "Lokal gespeichert · optionales Self-Hosted WebDAV-Backup",
+                    text = "Stored locally · optional self-hosted WebDAV backup",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -198,7 +198,7 @@ fun CategoryDonutChart(
                 )
             } else {
                 Text(
-                    text = "Ausgaben",
+                    text = "Expenses",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -254,7 +254,7 @@ fun MonthlyTrendBarChart(
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Saldo: ${MoneyFormatter.formatSignedCents(balance)}",
+                            text = "Balance: ${MoneyFormatter.formatSignedCents(balance)}",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = if (balance >= 0L) incomeColor else expenseColor
@@ -266,12 +266,12 @@ fun MonthlyTrendBarChart(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Einnahmen: ${MoneyFormatter.formatCents(selectedPoint.incomeCents, showPlusSign = true)}",
+                            text = "Income: ${MoneyFormatter.formatCents(selectedPoint.incomeCents, showPlusSign = true)}",
                             style = MaterialTheme.typography.labelSmall,
                             color = incomeColor
                         )
                         Text(
-                            text = "Ausgaben: -${MoneyFormatter.formatCents(selectedPoint.expenseCents)}",
+                            text = "Expenses: -${MoneyFormatter.formatCents(selectedPoint.expenseCents)}",
                             style = MaterialTheme.typography.labelSmall,
                             color = expenseColor
                         )
@@ -381,9 +381,9 @@ fun MonthlyTrendBarChart(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            LegendDot(color = incomeColor, label = "Einnahmen")
+            LegendDot(color = incomeColor, label = "Income")
             Spacer(modifier = Modifier.width(20.dp))
-            LegendDot(color = expenseColor, label = "Ausgaben")
+            LegendDot(color = expenseColor, label = "Expenses")
         }
     }
 }
@@ -483,7 +483,7 @@ fun MetricLineChart(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "${points.size} Einträge · Punkt antippen",
+                    text = "${points.size} entries · tap a point",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

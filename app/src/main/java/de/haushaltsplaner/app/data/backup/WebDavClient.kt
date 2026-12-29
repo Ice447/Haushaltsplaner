@@ -24,7 +24,7 @@ object WebDavPathHelper {
     fun normalizeBaseUrl(rawUrl: String): String {
         val trimmed = rawUrl.trim()
         require(trimmed.startsWith("https://", ignoreCase = true) || trimmed.startsWith("http://", ignoreCase = true)) {
-            "Die URL muss mit https:// oder http:// beginnen."
+            "URL must start with https:// or http://."
         }
         return if (trimmed.endsWith("/")) trimmed else "$trimmed/"
     }
@@ -123,25 +123,25 @@ class WebDavClient(
         Credentials.basic(config.username.trim(), config.password, Charsets.UTF_8)
 
     private fun statusErrorMessage(code: Int, serverUrl: String): String = when (code) {
-        401 -> "Anmeldung fehlgeschlagen (401). Bitte Benutzername und Passwort bzw. App-Passwort/Token prüfen."
-        403 -> "Zugriff verweigert (403). Bitte Schreibrechte für diesen WebDAV-Ordner prüfen."
-        404 -> "WebDAV-Pfad nicht gefunden (404). Bitte URL prüfen: $serverUrl"
-        405 -> "Methode nicht erlaubt (405). Bitte prüfen, ob die URL eine gültige WebDAV-URL ist."
-        else -> "Server-Fehler ($code)."
+        401 -> "Authentication failed (401). Please check username and password or app password/token."
+        403 -> "Access denied (403). Please check write permissions for this WebDAV folder."
+        404 -> "WebDAV path not found (404). Please check URL: $serverUrl"
+        405 -> "Method not allowed (405). Please check whether this is a valid WebDAV URL."
+        else -> "Server error ($code)."
     }
 
     private fun exceptionMessage(err: Throwable): String = when (err) {
-        is IllegalArgumentException -> err.message ?: "Ungültige WebDAV-Konfiguration."
+        is IllegalArgumentException -> err.message ?: "Invalid WebDAV configuration."
         is SSLException -> {
             val detail = err.localizedMessage?.takeIf { it.isNotBlank() }
             if (detail != null) {
-                "SSL/TLS-Fehler: $detail"
+                "SSL/TLS error: $detail"
             } else {
-                "SSL/TLS-Fehler. Bitte HTTPS-Zertifikat des Servers prüfen."
+                "SSL/TLS error. Please check the server's HTTPS certificate."
             }
         }
-        is IOException -> "Verbindung fehlgeschlagen: ${err.message ?: "Server nicht erreichbar"}"
-        else -> err.message ?: "Unbekannter Fehler."
+        is IOException -> "Connection failed: ${err.message ?: "Server unreachable"}"
+        else -> err.message ?: "Unknown error."
     }
 
     suspend fun testConnection(config: WebDavConfig): Result<String> = withContext(Dispatchers.IO) {
@@ -156,7 +156,7 @@ class WebDavClient(
 
             httpClient.newCall(request).execute().use { response ->
                 if (response.isSuccessful || response.code == 207) {
-                    return@runCatching "Verbindung erfolgreich!"
+                    return@runCatching "Connection successful!"
                 }
                 if (response.code == 405) {
                     val optionsReq = Request.Builder()
@@ -166,7 +166,7 @@ class WebDavClient(
                         .build()
                     httpClient.newCall(optionsReq).execute().use { optResp ->
                         if (optResp.isSuccessful) {
-                            return@runCatching "Verbindung erfolgreich!"
+                            return@runCatching "Connection successful!"
                         }
                         error(statusErrorMessage(optResp.code, baseUrl))
                     }
@@ -214,7 +214,7 @@ class WebDavClient(
                 if (!resp.isSuccessful && resp.code != 201 && resp.code != 204) {
                     error(statusErrorMessage(resp.code, fileUrl))
                 }
-                "Gesichert als $fileName"
+                "Saved as $fileName"
             }
         }.recoverCatching { err ->
             throw IllegalStateException(exceptionMessage(err), err)
@@ -259,7 +259,7 @@ class WebDavClient(
                     if (!resp.isSuccessful) {
                         error(statusErrorMessage(resp.code, fileUrl))
                     }
-                    resp.body?.string() ?: error("Leere Antwort vom Server.")
+                    resp.body?.string() ?: error("Empty response from server.")
                 }
             }.recoverCatching { err ->
                 throw IllegalStateException(exceptionMessage(err), err)

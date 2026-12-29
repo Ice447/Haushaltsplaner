@@ -92,7 +92,7 @@ fun CategoryEditorSheet(
         ) {
             item(key = "header") {
                 Text(
-                    text = if (existing == null) "Neue Kategorie" else "Kategorie bearbeiten",
+                    text = if (existing == null) "New Category" else "Edit Category",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -125,10 +125,10 @@ fun CategoryEditorSheet(
                         nameError = false
                     },
                     label = { Text("Name") },
-                    placeholder = { Text("z. B. Haustier") },
+                    placeholder = { Text("e.g. Pets") },
                     singleLine = true,
                     isError = nameError,
-                    supportingText = if (nameError) { { Text("Bitte einen Namen eingeben.") } } else null,
+                    supportingText = if (nameError) { { Text("Please enter a name.") } } else null,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -139,8 +139,8 @@ fun CategoryEditorSheet(
                     OutlinedTextField(
                         value = budgetText,
                         onValueChange = { budgetText = it },
-                        label = { Text("Monatslimit (optional)") },
-                        placeholder = { Text("z. B. 400") },
+                        label = { Text("Monthly limit (optional)") },
+                        placeholder = { Text("e.g. 400") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         suffix = { Text(currencySymbol) },
@@ -152,7 +152,7 @@ fun CategoryEditorSheet(
             item(key = "color") {
                 Column {
                     Text(
-                        text = "Farbe",
+                        text = "Color",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -179,7 +179,7 @@ fun CategoryEditorSheet(
                                 if (isSelected) {
                                     Icon(
                                         imageVector = Icons.Rounded.Check,
-                                        contentDescription = "Ausgewählt",
+                                        contentDescription = "Selected",
                                         tint = Color.White,
                                         modifier = Modifier.size(18.dp)
                                     )
@@ -262,7 +262,7 @@ fun CategoryEditorSheet(
                         .fillMaxWidth()
                         .height(50.dp)
                 ) {
-                    Text("Speichern", style = MaterialTheme.typography.labelLarge)
+                    Text("Save", style = MaterialTheme.typography.labelLarge)
                 }
             }
         }

@@ -49,10 +49,10 @@ fun AppSettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("App-Einstellungen") },
+                title = { Text("App settings") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Zurück")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -70,7 +70,7 @@ fun AppSettingsScreen(
         ) {
             item(key = "input-header") {
                 Text(
-                    text = "Eingabe & Gesten",
+                    text = "Input & gestures",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(horizontal = 4.dp)
@@ -85,8 +85,8 @@ fun AppSettingsScreen(
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     SettingsSwitchRow(
-                        title = "Hochwischen für neue Buchung",
-                        subtitle = "Von der unteren Leiste oder dem +-Button nach oben wischen",
+                        title = "Swipe up for new transaction",
+                        subtitle = "Swipe up from the bottom bar or the + button",
                         checked = preferences.swipeUpToAddEnabled,
                         onCheckedChange = { checked ->
                             onUpdatePreferences { it.copy(swipeUpToAddEnabled = checked) }
@@ -97,8 +97,8 @@ fun AppSettingsScreen(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
                     )
                     SettingsSwitchRow(
-                        title = "Betrag & Tastatur sofort öffnen",
-                        subtitle = "Fokussiert das Betragsfeld automatisch bei neuen Einträgen",
+                        title = "Focus amount & open keyboard",
+                        subtitle = "Automatically focuses the amount field for new entries",
                         checked = preferences.autoFocusAmountEnabled,
                         onCheckedChange = { checked ->
                             onUpdatePreferences { it.copy(autoFocusAmountEnabled = checked) }
@@ -110,7 +110,7 @@ fun AppSettingsScreen(
                     )
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "Standard-Typ bei neuer Buchung",
+                            text = "Default type for new transactions",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Medium
                         )
@@ -137,8 +137,8 @@ fun AppSettingsScreen(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
                     )
                     SettingsSwitchRow(
-                        title = "Löschen bestätigen",
-                        subtitle = "Vor dem Entfernen einer Buchung nachfragen",
+                        title = "Confirm before deleting",
+                        subtitle = "Ask before removing a transaction",
                         checked = preferences.confirmBeforeDelete,
                         onCheckedChange = { checked ->
                             onUpdatePreferences { it.copy(confirmBeforeDelete = checked) }
@@ -149,7 +149,7 @@ fun AppSettingsScreen(
 
             item(key = "display-header") {
                 Text(
-                    text = "Anzeige & Verhalten",
+                    text = "Display & behavior",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(horizontal = 4.dp)
@@ -165,7 +165,7 @@ fun AppSettingsScreen(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "Startseite",
+                            text = "Start screen",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Medium
                         )
@@ -191,7 +191,7 @@ fun AppSettingsScreen(
                     )
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "Währung",
+                            text = "Currency",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Medium
                         )
@@ -215,7 +215,7 @@ fun AppSettingsScreen(
                     )
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "Seitenwechsel-Animation",
+                            text = "Page transition animation",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Medium
                         )
@@ -242,8 +242,8 @@ fun AppSettingsScreen(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
                     )
                     SettingsSwitchRow(
-                        title = "Tagessummen anzeigen",
-                        subtitle = "Saldo pro Tag in der Buchungsliste anzeigen",
+                        title = "Show daily totals",
+                        subtitle = "Display the balance per day in the transaction list",
                         checked = preferences.showDailyTotals,
                         onCheckedChange = { checked ->
                             onUpdatePreferences { it.copy(showDailyTotals = checked) }
@@ -254,8 +254,8 @@ fun AppSettingsScreen(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
                     )
                     SettingsSwitchRow(
-                        title = "Haptisches Feedback",
-                        subtitle = "Sanfte Vibration bei Gesten und Aktionen",
+                        title = "Haptic feedback",
+                        subtitle = "Subtle vibration for gestures and actions",
                         checked = preferences.hapticFeedbackEnabled,
                         onCheckedChange = { checked ->
                             onUpdatePreferences { it.copy(hapticFeedbackEnabled = checked) }

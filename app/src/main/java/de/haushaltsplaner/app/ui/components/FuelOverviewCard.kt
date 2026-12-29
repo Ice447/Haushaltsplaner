@@ -44,7 +44,7 @@ fun FuelOverviewCard(
     modifier: Modifier = Modifier
 ) {
     val currencySymbol = LocalAppCurrency.current.symbol
-    var chartMode by remember { mutableIntStateOf(0) } // 0 = Strecke, 1 = Verbrauch, 2 = Kosten/100 km
+    var chartMode by remember { mutableIntStateOf(0) } // 0 = Distance, 1 = Consumption, 2 = Cost/100 km
     // Fall back gracefully if the selected chart mode has no data points after an edit/deletion.
     val effectiveMode = when {
         chartMode == 0 && analytics.tripPoints.isNotEmpty() -> 0
@@ -83,14 +83,14 @@ fun FuelOverviewCard(
         Column(modifier = Modifier.padding(20.dp)) {
             val subtitle = if (analytics.entryCount > 0) {
                 buildList {
-                    if (analytics.totalTrackedKm > 0) add("Erfasst: ${FuelCalculator.formatKm(analytics.totalTrackedKm)}")
-                    analytics.averageTripKm?.let { add("Ø ${FuelCalculator.formatKm(it)}/Tank") }
-                    analytics.averagePricePerUnitCents?.let { add("Ø ${MoneyFormatter.formatCents(it)}/${analytics.primaryUnit}") }
+                    if (analytics.totalTrackedKm > 0) add("Tracked: ${FuelCalculator.formatKm(analytics.totalTrackedKm)}")
+                    analytics.averageTripKm?.let { add("Avg. ${FuelCalculator.formatKm(it)}/fill-up") }
+                    analytics.averagePricePerUnitCents?.let { add("Avg. ${MoneyFormatter.formatCents(it)}/${analytics.primaryUnit}") }
                 }.joinToString(" · ").ifBlank { null }
             } else null
 
             DashboardCardHeader(
-                title = vehicleName.ifBlank { "Tanken & Verbrauch" },
+                title = vehicleName.ifBlank { "Fuel & Consumption" },
                 subtitle = subtitle,
                 leadingIcon = Icons.Rounded.LocalGasStation,
                 onClick = onHeaderClick
@@ -99,7 +99,7 @@ fun FuelOverviewCard(
             if (analytics.entryCount == 0) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Noch keine Tankbuchungen vorhanden. Wähle beim Eintragen die Kategorie „Tanken“, um Verbrauch, Kosten/100 km und gefahrene Strecke automatisch zu verfolgen.",
+                    text = "No fuel entries yet. Select the \"Fuel\" category when adding a transaction to automatically track consumption, cost/100 km, and distance.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -118,7 +118,7 @@ fun FuelOverviewCard(
                             ) {
                                 Column(modifier = Modifier.padding(12.dp)) {
                                     Text(
-                                        text = "Ø Verbrauch",
+                                        text = "Avg. Consumption",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -145,7 +145,7 @@ fun FuelOverviewCard(
                             ) {
                                 Column(modifier = Modifier.padding(12.dp)) {
                                     Text(
-                                        text = "Kosten / 100 km",
+                                        text = "Cost / 100 km",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -170,7 +170,7 @@ fun FuelOverviewCard(
                 if (analytics.isEstimatedFromPartialRefuels) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Schätzwert aus Teilbetankungen (genauere Werte bei Volltankung).",
+                        text = "Estimate from partial fill-ups (full tank gives exact values).",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -179,7 +179,7 @@ fun FuelOverviewCard(
                 if (analytics.averageConsumptionPer100Km == null && (showConsumption || showCostPer100Km)) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Trage Menge und gefahrene Kilometer ein, um Verbrauch & Kosten/100 km zu berechnen.",
+                        text = "Enter quantity and trip distance to calculate consumption & cost/100 km.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -192,13 +192,13 @@ fun FuelOverviewCard(
                             selected = effectiveMode == 0,
                             onClick = { chartMode = 0 },
                             enabled = analytics.tripPoints.isNotEmpty(),
-                            label = { Text("Strecke (km)") }
+                            label = { Text("Distance (km)") }
                         )
                         FilterChip(
                             selected = effectiveMode == 1,
                             onClick = { chartMode = 1 },
                             enabled = analytics.intervalPoints.isNotEmpty(),
-                            label = { Text("Verbrauch") }
+                            label = { Text("Consumption") }
                         )
                         FilterChip(
                             selected = effectiveMode == 2,

@@ -70,7 +70,7 @@ fun RecurringScreen(
     ) {
         item {
             Text(
-                text = "Fixkosten & Dauerposten",
+                text = "Recurring Items",
                 style = MaterialTheme.typography.headlineMedium
             )
         }
@@ -84,7 +84,7 @@ fun RecurringScreen(
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     Text(
-                        text = "Monatlicher Schnitt ($activeCount aktiv)",
+                        text = "Monthly average ($activeCount active)",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -95,7 +95,7 @@ fun RecurringScreen(
                     ) {
                         Column {
                             Text(
-                                text = "Einnahmen",
+                                text = "Income",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -108,7 +108,7 @@ fun RecurringScreen(
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
-                                text = "Ausgaben",
+                                text = "Expenses",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -122,7 +122,7 @@ fun RecurringScreen(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Fällige Posten werden beim Öffnen eines Monats automatisch eingetragen.",
+                        text = "Due items are added automatically when opening a month.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -156,7 +156,7 @@ fun RecurringScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Noch keine wiederkehrenden ${if (selectedType == TransactionType.EXPENSE) "Ausgaben" else "Einnahmen"}.",
+                        text = "No recurring ${if (selectedType == TransactionType.EXPENSE) "expenses" else "income"} yet.",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

@@ -1,44 +1,44 @@
 package de.haushaltsplaner.app.data.model
 
 enum class TransactionType(val label: String) {
-    EXPENSE("Ausgabe"),
-    INCOME("Einnahme")
+    EXPENSE("Expense"),
+    INCOME("Income")
 }
 
 enum class RecurrenceFrequency(val label: String, val shortLabel: String) {
-    MONTHLY("Monatlich", "mtl."),
-    WEEKLY("Wöchentlich", "wöch."),
-    QUARTERLY("Vierteljährlich", "vj."),
-    SEMI_ANNUAL("Halbjährlich", "halbj."),
-    YEARLY("Jährlich", "jährl."),
-    CUSTOM("Benutzerdefiniert", "ind.")
+    MONTHLY("Monthly", "mo."),
+    WEEKLY("Weekly", "wk."),
+    QUARTERLY("Quarterly", "qtr."),
+    SEMI_ANNUAL("Semi-annual", "semi-ann."),
+    YEARLY("Yearly", "yr."),
+    CUSTOM("Custom", "cust.")
 }
 
 enum class CustomIntervalUnit(val singularLabel: String, val pluralLabel: String) {
-    DAYS("Tag", "Tage"),
-    WEEKS("Woche", "Wochen"),
-    MONTHS("Monat", "Monate"),
-    YEARS("Jahr", "Jahre")
+    DAYS("day", "days"),
+    WEEKS("week", "weeks"),
+    MONTHS("month", "months"),
+    YEARS("year", "years")
 }
 
 enum class ThemeMode(val label: String) {
     SYSTEM("System"),
-    LIGHT("Hell"),
-    DARK("Dunkel")
+    LIGHT("Light"),
+    DARK("Dark")
 }
 
 enum class AppColorPalette(val label: String, val previewArgb: Long) {
-    GOOGLE_BLUE("Google Blau", 0xFF1A73E8),
-    EMERALD("Smaragd", 0xFF1B6B5A),
-    KEEP_AMBER("Bernstein", 0xFFB06000),
-    LAVENDER("Lavendel", 0xFF6750A4),
-    TERRACOTTA("Koralle", 0xFF9C4146),
-    OCEAN("Ozean", 0xFF006874)
+    GOOGLE_BLUE("Google Blue", 0xFF1A73E8),
+    EMERALD("Emerald", 0xFF1B6B5A),
+    KEEP_AMBER("Amber", 0xFFB06000),
+    LAVENDER("Lavender", 0xFF6750A4),
+    TERRACOTTA("Coral", 0xFF9C4146),
+    OCEAN("Ocean", 0xFF006874)
 }
 
 enum class AnimationSpeed(val label: String, val durationMs: Int) {
-    OFF("Aus", 0),
-    FAST("Schnell", 110),
+    OFF("Off", 0),
+    FAST("Fast", 110),
     NORMAL("Normal", 200)
 }
 
@@ -47,33 +47,33 @@ enum class FuelType(val label: String, val unit: String) {
     SUPER_E5("Super E5", "L"),
     SUPER_PLUS("Super Plus", "L"),
     DIESEL("Diesel", "L"),
-    ELECTRIC("Strom", "kWh"),
-    LPG("Autogas (LPG)", "L"),
-    CNG("Erdgas (CNG)", "kg"),
-    OTHER("Sonstiger", "L")
+    ELECTRIC("Electric", "kWh"),
+    LPG("LPG", "L"),
+    CNG("CNG", "kg"),
+    OTHER("Other", "L")
 }
 
 enum class AppCurrency(val symbol: String, val code: String, val label: String) {
     EUR("€", "EUR", "Euro (€)"),
-    CHF("CHF", "CHF", "Franken (CHF)"),
-    USD("$", "USD", "US-Dollar ($)"),
-    GBP("£", "GBP", "Pfund (£)")
+    CHF("CHF", "CHF", "Swiss Franc (CHF)"),
+    USD("$", "USD", "US Dollar ($)"),
+    GBP("£", "GBP", "British Pound (£)")
 }
 
 enum class StartTab(val route: String, val label: String) {
-    DASHBOARD("dashboard", "Übersicht"),
-    TRANSACTIONS("transactions", "Buchungen"),
-    RECURRING("recurring", "Fixkosten")
+    DASHBOARD("dashboard", "Overview"),
+    TRANSACTIONS("transactions", "Transactions"),
+    RECURRING("recurring", "Recurring")
 }
 
 enum class DashboardWidget(val title: String, val subtitle: String) {
-    SUMMARY("Monatssaldo", "Saldo, Einnahmen & Ausgaben"),
-    BUDGET("Monatsbudget", "Fortschritt & Restbetrag"),
-    SAVINGS_RATE("Sparquote & Tagesschnitt", "Sparquote, Ø Ausgaben/Tag & Prognose"),
-    CATEGORY_CHART("Ausgaben nach Kategorie", "Diagramm & Kategorie-Limits"),
-    TREND_MINI("6-Monats-Verlauf", "Einnahmen vs. Ausgaben im Trend"),
-    FUEL_OVERVIEW("Tanken & Verbrauch", "Ø Verbrauch/100 km, Kosten/100 km & Strecke-Graph"),
-    UPCOMING_RECURRING("Anstehende Fixkosten", "Noch fällige Dauerposten in diesem Monat"),
-    TOP_EXPENSES("Größte Ausgaben", "Die größten Einzelausgaben dieses Monats"),
-    RECENT_TRANSACTIONS("Letzte Buchungen", "Aktuelle Einträge dieses Monats")
+    SUMMARY("Monthly Balance", "Balance, income & expenses"),
+    BUDGET("Monthly Budget", "Progress & remaining amount"),
+    SAVINGS_RATE("Savings Rate & Daily Average", "Savings rate, avg. spend/day & forecast"),
+    CATEGORY_CHART("Spending by Category", "Chart & category limits"),
+    TREND_MINI("6-Month Trend", "Income vs. expenses over time"),
+    FUEL_OVERVIEW("Fuel & Consumption", "Avg. consumption/100 km, cost/100 km & trip chart"),
+    UPCOMING_RECURRING("Upcoming Recurring", "Due recurring items this month"),
+    TOP_EXPENSES("Top Expenses", "Largest single expenses this month"),
+    RECENT_TRANSACTIONS("Recent Transactions", "Latest entries this month")
 }

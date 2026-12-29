@@ -99,7 +99,7 @@ class BackupSerializerTest {
             note = "mit Freunden"
         )
         val csv = BackupSerializer.toCsv(listOf(TransactionWithCategory(tx, cat)))
-        assertTrue(csv.startsWith("\uFEFFDatum;Typ;Kategorie;Beschreibung;Betrag (EUR);Wiederkehrend;Notiz"))
+        assertTrue(csv.startsWith("\uFEFFDate;Type;Category;Description;Amount (EUR);Recurring;Note"))
         assertTrue(csv.contains("\"Essen; Trinken\""))
         assertTrue(csv.contains("\"Café \"\"Zentral\"\"\""))
         assertTrue(csv.contains("-12,50"))

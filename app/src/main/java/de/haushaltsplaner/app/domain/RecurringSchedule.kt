@@ -129,17 +129,17 @@ object RecurringSchedule {
             RecurrenceFrequency.CUSTOM -> {
                 val count = rule.customIntervalCount.coerceAtLeast(1)
                 val base = if (count == 1) {
-                    "Alle 1 ${rule.customIntervalUnit.singularLabel}"
+                    "Every ${rule.customIntervalUnit.singularLabel}"
                 } else {
-                    "Alle $count ${rule.customIntervalUnit.pluralLabel}"
+                    "Every $count ${rule.customIntervalUnit.pluralLabel}"
                 }
                 if (usesDayOfMonth(rule.frequency, rule.customIntervalUnit)) {
-                    "$base · am ${rule.dayOfMonth}."
+                    "$base · day ${rule.dayOfMonth}"
                 } else {
                     base
                 }
             }
-            else -> "${rule.frequency.label} · am ${rule.dayOfMonth}."
+            else -> "${rule.frequency.label} · day ${rule.dayOfMonth}"
         }
     }
 

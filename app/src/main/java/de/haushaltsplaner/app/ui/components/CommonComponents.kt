@@ -93,7 +93,7 @@ fun MonthSelector(
             IconButton(onClick = onPreviousMonth) {
                 Icon(
                     imageVector = Icons.Rounded.ChevronLeft,
-                    contentDescription = "Vorheriger Monat"
+                    contentDescription = "Previous month"
                 )
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -108,7 +108,7 @@ fun MonthSelector(
                         modifier = Modifier.padding(top = 0.dp)
                     ) {
                         Text(
-                            text = "Zum aktuellen Monat",
+                            text = "Go to current month",
                             style = MaterialTheme.typography.labelMedium
                         )
                     }
@@ -117,7 +117,7 @@ fun MonthSelector(
             IconButton(onClick = onNextMonth) {
                 Icon(
                     imageVector = Icons.Rounded.ChevronRight,
-                    contentDescription = "Nächster Monat"
+                    contentDescription = "Next month"
                 )
             }
         }
@@ -199,13 +199,13 @@ fun TransactionRow(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Repeat,
-                                contentDescription = "Wiederkehrend",
+                                contentDescription = "Recurring",
                                 modifier = Modifier.size(11.dp),
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Spacer(modifier = Modifier.width(2.dp))
                             Text(
-                                text = "Fix",
+                                text = "Fixed",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
@@ -227,7 +227,7 @@ fun TransactionRow(
                 }
                 val hasFuelData = tx.fuelQuantityHundredths != null || tx.tripDistanceTenthsKm != null
                 if (hasFuelData && !tx.isFullTank) {
-                    add("Teiltank")
+                    add("Partial")
                 }
                 if (tx.note.isNotBlank()) add(tx.note)
             }
@@ -253,7 +253,7 @@ fun TransactionRow(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.DeleteOutline,
-                    contentDescription = "Löschen",
+                    contentDescription = "Delete",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(19.dp)
                 )
@@ -350,11 +350,11 @@ fun OverallBudgetDialog(
     var showError by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Gesamt-Monatsbudget") },
+        title = { Text("Overall Monthly Budget") },
         text = {
             Column {
                 Text(
-                    text = "Optionales Ausgabenlimit pro Monat. Leer lassen, um das Limit zu entfernen.",
+                    text = "Optional spending limit per month. Leave empty to remove the limit.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -365,12 +365,12 @@ fun OverallBudgetDialog(
                         input = it
                         showError = false
                     },
-                    label = { Text("Monatsbudget ($currencySymbol)") },
-                    placeholder = { Text("z. B. 1800") },
+                    label = { Text("Monthly budget ($currencySymbol)") },
+                    placeholder = { Text("e.g. 1800") },
                     singleLine = true,
                     isError = showError,
                     supportingText = if (showError) {
-                        { Text("Bitte einen gültigen Betrag größer als 0 eingeben oder leer lassen.") }
+                        { Text("Please enter a valid amount greater than 0 or leave empty.") }
                     } else null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     suffix = { Text(currencySymbol) },
@@ -391,18 +391,18 @@ fun OverallBudgetDialog(
                     }
                 }
             }) {
-                Text("Speichern")
+                Text("Save")
             }
         },
         dismissButton = {
             Row {
                 if (currentBudgetCents != null) {
                     TextButton(onClick = { onSave(null) }) {
-                        Text("Entfernen", color = MaterialTheme.colorScheme.error)
+                        Text("Remove", color = MaterialTheme.colorScheme.error)
                     }
                 }
                 TextButton(onClick = onDismiss) {
-                    Text("Abbrechen")
+                    Text("Cancel")
                 }
             }
         }

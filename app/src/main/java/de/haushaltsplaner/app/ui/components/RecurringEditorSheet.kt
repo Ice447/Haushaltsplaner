@@ -139,9 +139,9 @@ fun RecurringEditorSheet(
     if (showDeleteConfirm && existing != null) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Vorlage löschen?") },
+            title = { Text("Delete recurring rule?") },
             text = {
-                Text("Die wiederkehrende Regel „${existing.title}“ wird entfernt. Bereits gebuchte vergangene Monate bleiben erhalten.")
+                Text("The recurring rule \"${existing.title}\" will be removed. Already recorded past months will remain.")
             },
             confirmButton = {
                 TextButton(
@@ -150,12 +150,12 @@ fun RecurringEditorSheet(
                         onDelete(existing.id)
                     }
                 ) {
-                    Text("Löschen", color = MaterialTheme.colorScheme.error)
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Abbrechen")
+                    Text("Cancel")
                 }
             }
         )
@@ -178,10 +178,10 @@ fun RecurringEditorSheet(
                         }
                     }
                     showStartDatePicker = false
-                }) { Text("Übernehmen") }
+                }) { Text("Apply") }
             },
             dismissButton = {
-                TextButton(onClick = { showStartDatePicker = false }) { Text("Abbrechen") }
+                TextButton(onClick = { showStartDatePicker = false }) { Text("Cancel") }
             }
         ) { DatePicker(state = state) }
     }
@@ -198,10 +198,10 @@ fun RecurringEditorSheet(
                         endDate = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
                     }
                     showEndDatePicker = false
-                }) { Text("Übernehmen") }
+                }) { Text("Apply") }
             },
             dismissButton = {
-                TextButton(onClick = { showEndDatePicker = false }) { Text("Abbrechen") }
+                TextButton(onClick = { showEndDatePicker = false }) { Text("Cancel") }
             }
         ) { DatePicker(state = state) }
     }
@@ -224,7 +224,7 @@ fun RecurringEditorSheet(
         ) {
             item(key = "header") {
                 Text(
-                    text = if (existing == null) "Neuer Dauerposten" else "Dauerposten bearbeiten",
+                    text = if (existing == null) "New Recurring Item" else "Edit Recurring Item",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -250,7 +250,7 @@ fun RecurringEditorSheet(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Änderungen aktualisieren alle automatisch erstellten Buchungen dieser Regel (manuell bearbeitete Monate bleiben erhalten).",
+                                text = "Changes update all automatically generated entries for this rule (manually edited months stay untouched).",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
@@ -283,11 +283,11 @@ fun RecurringEditorSheet(
                         title = it
                         titleError = false
                     },
-                    label = { Text("Bezeichnung") },
-                    placeholder = { Text("z. B. Miete, Internet, Gehalt") },
+                    label = { Text("Title") },
+                    placeholder = { Text("e.g. Rent, Internet, Salary") },
                     singleLine = true,
                     isError = titleError,
-                    supportingText = if (titleError) { { Text("Bitte eine Bezeichnung eingeben.") } } else null,
+                    supportingText = if (titleError) { { Text("Please enter a title.") } } else null,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -300,10 +300,10 @@ fun RecurringEditorSheet(
                         amountText = it
                         amountError = false
                     },
-                    label = { Text("Betrag ($currencySymbol)") },
+                    label = { Text("Amount ($currencySymbol)") },
                     singleLine = true,
                     isError = amountError,
-                    supportingText = if (amountError) { { Text("Bitte einen gültigen Betrag eingeben.") } } else null,
+                    supportingText = if (amountError) { { Text("Please enter a valid amount.") } } else null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     suffix = { Text(currencySymbol) },
                     modifier = Modifier.fillMaxWidth()
@@ -313,7 +313,7 @@ fun RecurringEditorSheet(
             item(key = "category") {
                 Column {
                     Text(
-                        text = "Kategorie",
+                        text = "Category",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -349,7 +349,7 @@ fun RecurringEditorSheet(
             item(key = "frequency") {
                 Column {
                     Text(
-                        text = "Rhythmus",
+                        text = "Frequency",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -386,12 +386,12 @@ fun RecurringEditorSheet(
                                     customCountText = raw.filter { it.isDigit() }.take(3)
                                     customCountError = false
                                 },
-                                label = { Text("Alle …") },
-                                placeholder = { Text("z. B. 2") },
+                                label = { Text("Every …") },
+                                placeholder = { Text("e.g. 2") },
                                 singleLine = true,
                                 isError = customCountError,
                                 supportingText = if (customCountError) {
-                                    { Text("Bitte eine Zahl zwischen 1 und 365 eingeben.") }
+                                    { Text("Please enter a number between 1 and 365.") }
                                 } else null,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier.fillMaxWidth()
@@ -424,8 +424,8 @@ fun RecurringEditorSheet(
                                 dayOfMonth = d.coerceIn(1, 31)
                             }
                         },
-                        label = { Text("Buchungstag im Monat (1–31)") },
-                        supportingText = { Text("In kürzeren Monaten automatisch am letzten Tag.") },
+                        label = { Text("Day of month (1–31)") },
+                        supportingText = { Text("Automatically uses the last day in shorter months.") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth()
@@ -441,7 +441,7 @@ fun RecurringEditorSheet(
                 ) {
                     Icon(Icons.Rounded.CalendarToday, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Startdatum: ${DateFormatter.formatDate(startDate)}")
+                    Text("Start date: ${DateFormatter.formatDate(startDate)}")
                 }
             }
 
@@ -451,7 +451,7 @@ fun RecurringEditorSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Enddatum festlegen", style = MaterialTheme.typography.bodyLarge)
+                    Text("Set end date", style = MaterialTheme.typography.bodyLarge)
                     Switch(checked = hasEndDate, onCheckedChange = { hasEndDate = it })
                 }
             }
@@ -465,7 +465,7 @@ fun RecurringEditorSheet(
                     ) {
                         Icon(Icons.Rounded.CalendarToday, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Enddatum: ${DateFormatter.formatDate(endDate)}")
+                        Text("End date: ${DateFormatter.formatDate(endDate)}")
                     }
                 }
             }
@@ -476,7 +476,7 @@ fun RecurringEditorSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Aktiv", style = MaterialTheme.typography.bodyLarge)
+                    Text("Active", style = MaterialTheme.typography.bodyLarge)
                     Switch(checked = isActive, onCheckedChange = { isActive = it })
                 }
             }
@@ -485,7 +485,7 @@ fun RecurringEditorSheet(
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
-                    label = { Text("Notiz (optional)") },
+                    label = { Text("Note (optional)") },
                     maxLines = 2,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -501,7 +501,7 @@ fun RecurringEditorSheet(
                             onClick = { showDeleteConfirm = true },
                             modifier = Modifier.height(50.dp)
                         ) {
-                            Icon(Icons.Rounded.DeleteOutline, contentDescription = "Löschen")
+                            Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete")
                         }
                     }
                     Button(
@@ -554,7 +554,7 @@ fun RecurringEditorSheet(
                             .weight(1f)
                             .height(50.dp)
                     ) {
-                        Text("Speichern", style = MaterialTheme.typography.labelLarge)
+                        Text("Save", style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }

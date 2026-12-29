@@ -73,12 +73,12 @@ class WebDavAutoBackupWorker(
         val exported = BackupManager(repository, preferencesStore).exportJsonWithMeta()
 
         if (exported.transactionCount == 0 && exported.recurringRuleCount == 0) {
-            store.markAutoBackupResult("Übersprungen (keine Buchungen vorhanden)")
+            store.markAutoBackupResult("Skipped (no transactions yet)")
             return Result.success()
         }
 
         if (config.lastBackupContentHash != null && config.lastBackupContentHash == exported.contentHash) {
-            store.markAutoBackupResult("Aktuell (keine Änderungen)")
+            store.markAutoBackupResult("Up to date (no changes)")
             return Result.success()
         }
 
@@ -96,14 +96,14 @@ class WebDavAutoBackupWorker(
                     }
                 }
                 store.markAutoBackupResult(
-                    status = "Erfolgreich ($fileName)",
+                    status = "Success ($fileName)",
                     uploadedFileName = fileName,
                     contentHash = exported.contentHash
                 )
                 Result.success()
             },
             onFailure = { err ->
-                store.markAutoBackupResult("Fehlgeschlagen: ${err.message ?: "Unbekannter Fehler"}")
+                store.markAutoBackupResult("Failed: ${err.message ?: "Unknown error"}")
                 if (runAttemptCount < 3) Result.retry() else Result.failure()
             }
         )

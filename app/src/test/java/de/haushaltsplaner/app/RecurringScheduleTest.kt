@@ -89,7 +89,7 @@ class RecurringScheduleTest {
         assertEquals(listOf(LocalDate.of(2026, 7, 31)), RecurringSchedule.dueDatesForMonth(r, YearMonth.of(2026, 7)))
         assertEquals(listOf(LocalDate.of(2027, 1, 31)), RecurringSchedule.dueDatesForMonth(r, YearMonth.of(2027, 1)))
         assertEquals(10000L, RecurringSchedule.monthlyEquivalentCents(r))
-        assertEquals("Halbjährlich · am 31.", RecurringSchedule.formatFrequencyLabel(r))
+        assertEquals("Semi-annual · day 31", RecurringSchedule.formatFrequencyLabel(r))
     }
 
     @Test
@@ -138,7 +138,7 @@ class RecurringScheduleTest {
             listOf(LocalDate.of(2027, 1, 12), LocalDate.of(2027, 1, 26)),
             RecurringSchedule.dueDatesForMonth(every14Days, YearMonth.of(2027, 1))
         )
-        assertEquals("Alle 14 Tage", RecurringSchedule.formatFrequencyLabel(every14Days))
+        assertEquals("Every 14 days", RecurringSchedule.formatFrequencyLabel(every14Days))
 
         val every2Weeks = rule(
             frequency = RecurrenceFrequency.CUSTOM,
@@ -154,7 +154,7 @@ class RecurringScheduleTest {
             ),
             RecurringSchedule.dueDatesForMonth(every2Weeks, YearMonth.of(2026, 12))
         )
-        assertEquals("Alle 2 Wochen", RecurringSchedule.formatFrequencyLabel(every2Weeks))
+        assertEquals("Every 2 weeks", RecurringSchedule.formatFrequencyLabel(every2Weeks))
 
         val every2Months = rule(
             frequency = RecurrenceFrequency.CUSTOM,
@@ -168,7 +168,7 @@ class RecurringScheduleTest {
         assertTrue(RecurringSchedule.dueDatesForMonth(every2Months, YearMonth.of(2026, 2)).isEmpty())
         assertEquals(listOf(LocalDate.of(2026, 3, 31)), RecurringSchedule.dueDatesForMonth(every2Months, YearMonth.of(2026, 3)))
         assertEquals(10000L, RecurringSchedule.monthlyEquivalentCents(every2Months))
-        assertEquals("Alle 2 Monate · am 31.", RecurringSchedule.formatFrequencyLabel(every2Months))
+        assertEquals("Every 2 months · day 31", RecurringSchedule.formatFrequencyLabel(every2Months))
 
         val every2Years = rule(
             frequency = RecurrenceFrequency.CUSTOM,
@@ -181,7 +181,7 @@ class RecurringScheduleTest {
         assertTrue(RecurringSchedule.dueDatesForMonth(every2Years, YearMonth.of(2025, 2)).isEmpty())
         assertEquals(listOf(LocalDate.of(2026, 2, 28)), RecurringSchedule.dueDatesForMonth(every2Years, YearMonth.of(2026, 2)))
         assertEquals(1000L, RecurringSchedule.monthlyEquivalentCents(every2Years))
-        assertEquals("Alle 2 Jahre · am 29.", RecurringSchedule.formatFrequencyLabel(every2Years))
+        assertEquals("Every 2 years · day 29", RecurringSchedule.formatFrequencyLabel(every2Years))
     }
 
     @Test

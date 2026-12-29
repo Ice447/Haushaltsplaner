@@ -74,9 +74,9 @@ fun TransactionsScreen(
         val target = pendingDelete!!
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("Buchung löschen?") },
+            title = { Text("Delete transaction?") },
             text = {
-                Text("„${target.transaction.title.ifBlank { target.category.name }}“ (${MoneyFormatter.formatCents(target.transaction.amountCents)}) wird entfernt.")
+                Text("\"${target.transaction.title.ifBlank { target.category.name }}\" (${MoneyFormatter.formatCents(target.transaction.amountCents)}) will be removed.")
             },
             confirmButton = {
                 TextButton(
@@ -85,12 +85,12 @@ fun TransactionsScreen(
                         onDeleteTransaction(target)
                     }
                 ) {
-                    Text("Löschen", color = MaterialTheme.colorScheme.error)
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pendingDelete = null }) {
-                    Text("Abbrechen")
+                    Text("Cancel")
                 }
             }
         )
@@ -145,7 +145,7 @@ fun TransactionsScreen(
                 TextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Buchungen durchsuchen…") },
+                    placeholder = { Text("Search transactions…") },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Rounded.Search,
@@ -156,7 +156,7 @@ fun TransactionsScreen(
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Rounded.Close, contentDescription = "Suche leeren")
+                                Icon(Icons.Rounded.Close, contentDescription = "Clear search")
                             }
                         }
                     },
@@ -186,7 +186,7 @@ fun TransactionsScreen(
                             typeFilter = null
                             categoryFilterId = null
                         },
-                        label = { Text("Alle") }
+                        label = { Text("All") }
                     )
                 }
                 item {
@@ -196,7 +196,7 @@ fun TransactionsScreen(
                             typeFilter = if (typeFilter == TransactionType.EXPENSE) null else TransactionType.EXPENSE
                             categoryFilterId = null
                         },
-                        label = { Text("Ausgaben") }
+                        label = { Text("Expenses") }
                     )
                 }
                 item {
@@ -206,7 +206,7 @@ fun TransactionsScreen(
                             typeFilter = if (typeFilter == TransactionType.INCOME) null else TransactionType.INCOME
                             categoryFilterId = null
                         },
-                        label = { Text("Einnahmen") }
+                        label = { Text("Income") }
                     )
                 }
                 items(activeFilterCategories, key = { "cat-${it.id}" }) { cat ->
@@ -231,9 +231,9 @@ fun TransactionsScreen(
                 ) {
                     Text(
                         text = if (transactions.isEmpty()) {
-                            "Keine Buchungen in diesem Monat."
+                            "No transactions this month."
                         } else {
-                            "Keine Buchungen passen zum Filter."
+                            "No transactions match the filter."
                         },
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
