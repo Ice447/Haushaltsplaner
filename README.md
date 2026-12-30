@@ -3,6 +3,7 @@
 [![Release](https://img.shields.io/github/v/release/Ice447/Haushaltsplaner?label=Release)](https://github.com/Ice447/Haushaltsplaner/releases)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white)
+[![License](https://img.shields.io/badge/License-GPL--3.0%2B-7f52ff)](LICENSE)
 
 A lightweight, offline-first Android budget and expense tracker built with Material 3 / Material You.
 
@@ -46,3 +47,9 @@ cd Haushaltsplaner
 
 - **Offline-first:** All data stays on your device unless you explicitly configure WebDAV cloud backups.
 - **WebDAV backups:** Compatible with services such as OpenCloud and Nextcloud, including optional automatic backups.
+
+---
+
+## License
+
+Licensed under the [GNU General Public License v3.0 or later](LICENSE) (GPL-3.0-or-later).
